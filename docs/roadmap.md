@@ -68,16 +68,15 @@ Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
 Task 7 is the hardest: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates
 (§5). Task 6 needs a minimal model and the reduction type at `2` and `p`.
 
-## Remaining `sorry` to prove
+## Status: finished, no `sorry`
 
-The project is finished only when `InfiniteFamily.infinite_setOf_weakBSDRankZero` no longer depends
-on `sorryAx` and moves from `InProgress.lean` to `Verify.lean`. Three `sorry` remain, and each must be
-proved (none may be removed by weakening a statement, adding an axiom or silencing the linter):
+`InfiniteFamily.infinite_setOf_weakBSDRankZero` depends only on `propext`, `Classical.choice` and
+`Quot.sound`, and is listed in `Verify.lean`.
 
-* `LSeriesBridge.lean` is now `sorry`-free.
-* `WeakBSD32a/TwistCentralValue.lean`: `A_eq` (identity (K), §3) and
-  `exists_odd_mul_isIntegral_A_sq_div_two` (§5ter). `centralValue_ne_zero` (non-vanishing for
-  `p ≡ 3 (mod 8)`) is proved from them; rationality and integrality at odd primes are no longer needed.
+* `LSeriesBridge.lean` is `sorry`-free.
+* `WeakBSD32a/TwistCentralValue.lean`: `A_eq` (identity (K), §3) is **done** (K1–K15 below), and
+  `exists_odd_mul_isIntegral_A_sq_div_two` (§5ter) is **done** (T1–T8). `centralValue_ne_zero`
+  (non-vanishing for `p ≡ 3 (mod 8)`) is proved from them.
 
 ### Breakdown of `exists_odd_mul_isIntegral_A_sq_div_two` (§5ter)
 
@@ -110,16 +109,33 @@ T4 + T5 give `twoIntegral_x_sub_div_two` (`TwoIntegral ((x_β − r)/2)`), from 
 `exists_odd_mul_isIntegral_A_sq_div_two` is proved. All of T1–T8 is proved: `exists_odd_mul_isIntegral_A_sq_div_two` is sorry-free.
 Order: T1, T3, T2, T7a–b, then T6, T7c, T8 (with T4 + T5 as one stated lemma), T5, then T4 (shared with `A_eq`: T4a is also needed in §3.2).
 
-### Breakdown of `A_eq` (identity (K), §3)
+### Breakdown of `A_eq` (identity (K), §3): done
 
-| # | Lemma | Size |
-|---|---|---|
-| K1 | Weierstrass `ζ` of the square lattice; Legendre's relation, `ζ(ϖ/2) = π/(2ϖ)` | large |
-| K2 | Eisenstein–Kronecker: `L(1, χ)` as a sum of `ζ(α/c) − πᾱ/c̄` (Hecke's trick, continuation at `s = 1`) | **very large** |
-| K3 | addition formula for `ζ` (from T4a), character sums R 2.4–2.18 | large |
-| K4 | specialisation to `D = p²`, `p ≡ 3 (mod 4)`: (K) | medium |
+Plan: `docs/twist-central-value.md` §3bis (real parts of a cotangent series; no `ζ`, no Legendre relation,
+no Kronecker limit formula; every identity checked by `scripts/check_A_eq_plan.py`).
+`u₁ = (1−i)/4`, `z₁ = ϖu₁`, `F = 1/(℘ − i)`, `cotZ u = Σₙ π cot π(u + ni)` (symmetric), `R(x, y) = Re cotZ(x + iy)`,
+`ψ(β) = ((a²+b²)/p)`, `ε = (−1)^((p+1)/4)`.
 
-To be refined into smaller lemmas once T1–T8 are done.
+| # | Lemma | Size | State |
+|---|---|---|---|
+| K1 | `cotZ`: tail bound from `pi_mul_cot_pi_q_exp`, analytic off `ℤ[i]`, meromorphic, principal part `1/u` at `0`; `1`-periodic, odd, commutes with `conj` (everywhere, junk values included) | medium–large | done (`CotSeries.lean`) |
+| K2 | `cotZ (u + i) = cotZ u − 2πi` (telescoping partial sums, `cot π(u ± Ni) → ∓i`) | small–medium | done (`CotSeries.lean`) |
+| K3 | `R` is `ℤ²`-periodic, odd, even in `y`; for `y ∉ ℤ`, `R(x, y) = Σ_{m∈ℤ} Σ_{n≥1} 2π sin(2πnx) e^{−2πn|y+m|}` | medium | done (`CotSeries.lean`) |
+| K4 | simple poles: `g/φ − g(z₀)/(φ'(z₀)(z − z₀))` has order `≥ 0` at a simple zero `z₀` of `φ` | small–medium | done (`CotSeries.lean`) |
+| K5 | `℘'(z₁) = 2(1−i)` (sign: `h(s) = −i℘((1−i)ϖs)` is real, `h(1/4) = 1`, `h(1/2) = 0`, `h' ≠ 0` on `(0, 1/2)`; MVT + IVT; uses L7d) | medium | done (`DivisionValueSum.lean`) |
+| K6 | `F = c₁(cotZ(z/ϖ − u₁) − cotZ(z/ϖ + u₁)) + C` off `Λ ∪ (±z₁ + Λ)`, `c₁ = (1+i)/(4ϖ)` (L1 = T4a; `℘ = i` only on `±z₁ + Λ` by L7b + K5; K4 at `±z₁`) | medium | done (`DivisionValueSum.lean`) |
+| K7 | `Re(C/c₁) = ϖ`, `R(1/4, −1/4) = ϖ/2` (from `F(ϖ/2) = (1+i)/2`, `F(z₁ + ϖ/2) = i/2`, K3 symmetries) | small | done (`DivisionValueSum.lean`) |
+| K8 | `conj A = −A` (`(a, b) ↦ (−b, −a)` on squares, `x ↦ −conj x`; as `x_rot`) | small | done (`DivisionValueSum.lean`) |
+| K9 | distribution: `Σ_{a,b<p} R(x + a/p, y + b/p) = p R(px, py)`; so `Σ_{β≠0} R(β/p − u₁) = (p+1)ϖ/2` | medium | done (`CotSeries.lean`) |
+| K10 | `IsLFunction p L → L 1 = 4πp ∫₀^∞ θ_p` (identity theorem, `IsStrongFEPair.Λ_eq`; expose the witness of `exists_continuation`) | small | done (`TwistValue.lean`) |
+| K11 | `∫₀^∞ t^{−3/2} e^{−B/t − At} dt = √(π/B) e^{−2√(AB)}` (`s ↦ 1/s`, `v = √s − 1/√s`, `integral_gaussian`; not in Mathlib) | medium | done (`TwistValue.lean`) |
+| K12 | `∫₀^∞ oddKernel a (Xt) evenKernel b (Yt) dt = (2/X) Σ_{n≥1, m∈ℤ} sin(2πna) e^{−2πn|m+b|√(Y/X)}` for `b ∉ ℤ` (FE of the odd kernel only, K11, `integral_tsum_of_summable_integral_norm`) | medium | done (`TwistValue.lean`) |
+| K13 | `L(1) = (1/4p) Σ_{i,j<p} wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))` (K10, K12 with `ρ = 1/2`, split `m` even/odd, K3) | small–medium | done (`TwistValue.lean`) |
+| K14 | (a) the sum of K13 is `2ε Σ_β ψ(β) R(β/p − u₁)` (classes mod `4p`, `γ = 4β − p(1−i)`, weight `εψ(β)` by `jacobiSym.at_two`); (b) `#squares = (p²−1)/2`, `Σ ψ = 0` | medium | done (`TwistValue.lean`) |
+| K15 | assembly: `A = (i/2ϖ) Re(A/c₁)` (K8), `Re(A/c₁) = 2Σ_sq R(β/p − u₁) + Nϖ`, split `[ψ = 1] = (1+ψ)/2` (K9, K13, K14), `√p² = p` | small–medium | done (`TwistCentralValue.lean`) |
+
+Order: K4, K1–K3, K5–K8 (the `F`-side), K11, K12, K10, K13 (the `L`-side), K9, K14, K15. Rough total
+1100–1600 lines; hardest K1 and K14.
 
 `lake build` must then report no warning at all.
 

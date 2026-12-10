@@ -144,3 +144,60 @@ identity (K).
   sorry-free (standard axioms only) and listed in `Verify.lean`. The 2-adic side of §5bis is finished.
 **State.** 1 `sorry`: `A_eq` (identity (K)).
 **Next.** Break `A_eq` down (Eisenstein–Kronecker, §3).
+
+## 2026-12-10 (orchestration, A_eq: checks and plan)
+
+* **R 2.16, R 2.18 checked** (`scripts/check_twist_central_value.py`): `S₀−S₁+S₂−S₃ = 2ipε L/ϖ`,
+  `S₀+S₁+S₂+S₃ = ip(p+1)/2`, `A = S₀+S₂`, for `p = 3, …, 43`, errors `< 10⁻¹²`.
+* **Plan for `A_eq`** (`docs/twist-central-value.md` §3bis, roadmap K1–K15). Route without Weierstrass `ζ`,
+  Legendre or Kronecker's limit formula: `1/(℘ − i) = c₁(Z(u−u₁) − Z(u+u₁)) + C` with the cotangent series
+  `Z(u) = Σₙ π cot π(u+ni)` (Liouville, L1); `A` is purely imaginary, so only `R = Re Z` (`ℤ²`-periodic)
+  matters. On the `L` side, the strong FE-pair of `TwistContinuation` gives `L(1) = 4πp ∫₀^∞ θ_p`; the
+  functional equation of the odd kernel alone turns it into the double series of `R`. Every K-identity and
+  (K) checked by `scripts/check_A_eq_plan.py` (~2 min). K5 (sign of `℘'(z₁)`) is needed: algebra only gives
+  `℘'(z₁)²`. Estimate 1100–1600 lines.
+**Next.** K-statements with `sorry` (new file), then K1…K15.
+
+## 2026-12-10 (orchestration, A_eq: K-statements)
+
+* **K1–K15 stated with `sorry`**, everything compiles: `CotSeries.lean` (`cotZ`, `R`; K1–K4, K9),
+  `DivisionValueSum.lean` (K5–K8, `sum_R_ne_zero`), `TwistValue.lean` (K10–K14; not a module, since
+  `TwistContinuation` is not), K15 `A_eq_assembly` in `TwistCentralValue.lean`, `A_eq := A_eq_assembly`.
+  K10, K13 spell out the hypotheses of `IsLFunction` (defined downstream). Added `psi_eq_one_iff` (K14).
+**State.** 30 `sorry`, all K-lemmas. **Next.** K1 (`CotSeries.lean`).
+* **K1 proved** (`CotSeries.lean`): tail bound via `cot_pi_eq_exp_ratio`, analyticity off `ℤ[i]` by
+  `differentiableOn_tsum_of_summable_norm` on strips, meromorphy, residue `1` at `0` (`dslope`),
+  `1`-periodicity, oddness, `conj`. **State.** 23 `sorry`. **Next.** K2, K3.
+* **K2, K3 proved** (`CotSeries.lean`): quasi-period by telescoping partial sums; `R` periodic, odd,
+  even in `y`; Fourier expansion `hasSum_R` (`HasSum.prod_fiberwise`, `HasSum.nat_add_neg`).
+  **State.** 17 `sorry`. **Next.** K4, K9.
+* **K4, K9 proved**: `CotSeries.lean` is sorry-free (simple poles via `dslope`; distribution relation via
+  `sum_sin_roots`, `divModEquiv : Fin p × ℤ ≃ ℤ`). **State.** 15 `sorry`. **Next.** K5–K8 (`DivisionValueSum`).
+* **K5, K8 proved** (`DivisionValueSum.lean`): `℘'(z₁)² = −8i`; the sign by contradiction (with the wrong
+  sign `h(s) = −i℘((1−i)ϖs)` exceeds `1` after `1/4`, IVT gives a second preimage of `i`, then
+  `derivWeierstrassP_eq_zero_of_eq`). `conj A = −A` via `(a,b) ↦ (−b,−a)` (`neg_swap_mem_squares` added
+  to `DivisionValues.lean`). **State.** 13 `sorry`. **Next.** K6, K7.
+* **K6, K7, `sum_R_ne_zero` proved**: `DivisionValueSum.lean` is sorry-free (`G := 1/(℘−i) − c₁H` by L1, poles
+  at `±z₁` by K4 + K5; constants from `ϖ/2` and `z₁ + ϖ/2`). **State.** 9 `sorry` (`TwistValue`, K15).
+  **Next.** K10–K14 (`TwistValue.lean`).
+* **K10, K11 proved**: `eq_continuation` (added to `TwistContinuation.lean`: an entire `L` equal to the
+  Dirichlet series on `Re s > 3/2` is `2p(2π)^s Λ(s)/Γ(s)`), so `L(1) = 4πp ∫ θ_p`; the `K_{1/2}` integral by
+  `u = √A x − √B/x`, the symmetry `x ↦ √(B/A)/x` and `t = x²`. **State.** 7 `sorry`. **Next.** K12.
+* **K12 proved** (`TwistValue.lean`): the mixed integral as a double series (`oddKernel_functional_equation`,
+  `hasSum_nat_sinKernel`, `hasSum_int_evenKernel`, K11, `hasSum_integral_of_summable_integral_norm`).
+  **State.** 6 `sorry`. **Next.** K13, K14.
+* **K13 proved** (`TwistValue.lean`): `L(1) = (1/4p) Σ wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))` (K10, K12 with
+  `X = 16p²`, `Y = 4p²`, even/odd split of `m` against K3). **State.** 5 `sorry`. **Next.** K14.
+* **K14 proved**: `TwistValue.lean` is sorry-free (weight `w(4x−p, 4y+p) = εψ` via `legendreSym.at_two`;
+  `Σψ = 0` by multiplication by a non-square norm; `#squares = (p²−1)/2`). **State.** 1 `sorry`: K15
+  `A_eq_assembly`. **Next.** K15.
+* **K15 proved: identity (K) holds** (`A_eq_assembly`, `A_eq`). No `sorry` left in the project; `lake build`
+  has no warning; `check_axioms.sh` reports `infinite_setOf_weakBSDRankZero` and `centralValue_ne_zero` as
+  standard-axioms-only. **Next.** Move them to `Verify.lean`, clean up docstrings, README.
+
+## 2026-12-10 (orchestration, finish)
+
+* **Main theorem finished.** `infinite_setOf_weakBSDRankZero`, `centralValue_ne_zero` and `A_eq` moved to
+  `Verify.lean` (standard axioms only); `InProgress.lean` is empty. `lake build`: no warning.
+  Stale docstrings fixed (`InfiniteFamily`, `LSeriesBridge`, `exists_int_of_mul_sq` now unused but kept
+  because `Verify.lean` lists it); README and roadmap updated. `check_axioms.sh` no longer fails on an empty `InProgress.lean`.
