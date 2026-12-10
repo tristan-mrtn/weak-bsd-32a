@@ -15,13 +15,12 @@ finitely many rational points, and there are infinitely many such primes (`docs/
 `L` is Mathlib's `WeierstrassCurve.LSeries`. Its value at `1` is that of any entire function
 equal to it on `3/2 < re s`.
 
-## Remaining inputs (`sorry`)
+## Inputs (all proved)
 
-`finite_point` is proved (`WeakBSD32a.Descent`, `docs/descent.md`).
-
-* the `sorry`s of `WeakBSD32a.LSeriesBridge` (Mathlib's `L`-series of `E_p` is the twisted series
-  `∑ (p/n) aₙ n⁻ˢ`: local factors, Gauss, Hecke);
-* the `sorry`s of `WeakBSD32a.TwistCentralValue`.
+`finite_point` is proved (`WeakBSD32a.Descent`, `docs/descent.md`). Mathlib's `L`-series of `E_p`
+is the twisted series `∑ (p/n) aₙ n⁻ˢ` (`WeakBSD32a.LSeriesBridge`, `docs/lseries-bridge.md`), and
+`L(E_p, 1) ≠ 0` is `WeakBSD32a.TwistCentralValue.centralValue_ne_zero`
+(`docs/twist-central-value.md`, identity (K) included).
 -/
 
 open Complex WeakBSD32a.TwistCentralValue
@@ -75,18 +74,8 @@ theorem isLFunction_iff (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (L : ℂ → �
 theorem L_one_ne_zero (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) {L : ℂ → ℂ}
     (hL : IsContinuation (curve p) L) : L 1 ≠ 0 := by
   have hp4 : p % 4 = 3 := by omega
-  obtain ⟨n, hn, hmod⟩ :=
-    exists_int_eq_centralValue_and_modEq p hp4 ((isLFunction_iff p hp4 L).1 hL)
-  -- `(p + 1) / 4` is odd, so `n` is odd, so `n ≠ 0`
-  have hodd : ((p + 1) / 4 : ℕ) % 2 = 1 := by omega
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    unfold Int.ModEq at hmod
-    omega
-  intro h1
-  apply hn0
-  have : (n : ℂ) = 0 := by rw [← hn, centralValue, h1]; simp
-  exact_mod_cast this
+  intro h
+  exact centralValue_ne_zero p hp ((isLFunction_iff p hp4 L).1 hL) (by simp [centralValue, h])
 
 /-! ### The theorem -/
 

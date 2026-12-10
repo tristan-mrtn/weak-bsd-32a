@@ -81,4 +81,6 @@ jobs:
           python-version: "3.12"
       - run: python3 scripts/check_kernels.py
       - run: python3 scripts/check_twist_central_value.py --quick
+      - run: pip install mpmath sympy && python3 scripts/check_A_2adic.py
+      - run: python3 scripts/check_A_2adic_proof.py
       # To add with the descent: python3 scripts/check_descent.py --quick

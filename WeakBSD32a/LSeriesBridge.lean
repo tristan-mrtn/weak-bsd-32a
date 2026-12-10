@@ -22,12 +22,12 @@ compare them on prime powers `ℓᵏ`:
   `aₗ(E) = coeff ℓ` (`trace_eq_coeff`), and Hecke `coeff (ℓᵏ) = heckeSeq (coeff ℓ) ℓ k`;
 * `ℓ = 2` or `ℓ = p` (additive reduction): both sides vanish for `k ≠ 0`.
 
-## Remaining inputs (`sorry`)
+## Local factors (all proved)
 
 * `LFunction_curve_prime_pow_good`: the local factor at `ℓ ∤ 2p` (the minimal model has good
   reduction, and the reduction is `y² = x³ - p²x` over `𝔽_ℓ`).
 
-Proved: `LFunction_isMultiplicative` and `LFunction_curve_prime_pow_bad` (the latter needs
+Also proved: `LFunction_isMultiplicative` and `LFunction_curve_prime_pow_bad` (the latter needs
 `p ≠ 2`: the valuations of `Δ = 64 p⁶` and `c₄ = 48 p²` at `2` and `p` exclude good and
 multiplicative reduction).
 
@@ -146,7 +146,7 @@ theorem trace_twist {ℓ : ℕ} [Fact ℓ.Prime] (h2 : ℓ ≠ 2) {c : ZMod ℓ}
   rw [show (c * x) ^ 3 - c ^ 2 * (c * x) = c ^ 2 * c * (x ^ 3 - 1 * x) by ring, map_mul, map_mul,
     quadraticChar_sq_one' hc, one_mul]
 
-/-! ### §3: local factors (`sorry`) -/
+/-! ### §3: local factors -/
 
 section Local
 

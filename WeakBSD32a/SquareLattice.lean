@@ -158,6 +158,10 @@ noncomputable def squareLattice : PeriodPair where
     simp at hre him
     exact ⟨hre.resolve_right h0, him.resolve_right h0⟩
 
+theorem squareLattice_ω₁ : squareLattice.ω₁ = varpi := by simp [squareLattice]
+
+theorem squareLattice_ω₂ : squareLattice.ω₂ = varpi * I := by simp [squareLattice]
+
 theorem varpi_ne_zero : (varpi : ℂ) ≠ 0 := ofReal_ne_zero.2 varpi_pos.ne'
 
 theorem mem_squareLattice (x : ℂ) :

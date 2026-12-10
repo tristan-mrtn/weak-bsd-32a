@@ -7,3 +7,12 @@ import WeakBSD32a.LSeriesBridge
 import WeakBSD32a.InfiniteFamily
 import WeakBSD32a.SquareLattice
 import WeakBSD32a.Descent
+import WeakBSD32a.TwoIntegral
+import WeakBSD32a.DivisionValues
+import WeakBSD32a.DivisionPolyChange
+import WeakBSD32a.WeierstrassQ
+import WeakBSD32a.DivisionRoot
+import WeakBSD32a.EllipticLiouville
+import WeakBSD32a.CotSeries
+import WeakBSD32a.DivisionValueSum
+import WeakBSD32a.TwistValue
