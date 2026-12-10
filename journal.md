@@ -45,6 +45,19 @@ positivity route unnecessary. `lake` warns when a file imports `Mathlib` without
   `PadicInt.residueField`), so each local factor `ofPowerSeries ℓ f`, with `f(0) = 1`, is
   multiplicative.
 
-**State.** 5 `sorry`: 2 in `LSeriesBridge.lean`, 3 in `TwistCentralValue.lean`.
-**Next.** `LFunction_curve_prime_pow_bad` (the Euler product at `ℓᵏ` is the factor at `ℓ`; the
-minimal model at `2` and `p` has additive reduction since `v(Δ) = 6` and `v(c₄) ∈ {4, 2}`).
+
+* **`LFunction_curve_prime_pow_bad` proved.** The Euler product at `ℓᵏ` is the local factor at `ℓ`
+  (`eulerProduct_apply_pow`, `LFunction_apply_prime_pow`). At `ℓ = 2` and `ℓ = p` the valuations
+  are `v(Δ) = exp(−6)` and `v(c₄) = exp(−a)`, `a > 0` (`valuation_natCast`); a change of variable
+  multiplies them by `u⁻¹²` and `u⁻⁴`, so no model has good or multiplicative reduction
+  (`no_good_no_mult`), the local polynomial is `1` (`localPolynomial_eq_one`) and the factor
+  vanishes at `ℓᵏ`.
+  **The statement now needs `p ≠ 2`**: for `p = 2` the curve `y² = x³ − 4x` has `v₂(Δ) = 12`, and
+  the valuations alone no longer exclude good reduction (integrality of the change of variable
+  would be needed). `p ≠ 2` is added to `LFunction_curve_eq`, `LFunction_curve_apply`,
+  `LSeries_curve_eq`; `isLFunction_iff` gets it from `p ≡ 3 (mod 4)`. The main statement is
+  unchanged.
+
+**State.** 4 `sorry`: 1 in `LSeriesBridge.lean` (good reduction), 3 in `TwistCentralValue.lean`.
+**Next.** `LFunction_curve_prime_pow_good`: the minimal model at `ℓ ∤ 2p` is `y² = x³ − p²x` up to a
+unit change of variable; its reduction has `trace ℓ (p²)` as trace of Frobenius.

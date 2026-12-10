@@ -44,7 +44,7 @@ sides agree because:
 | `LFunction_curve_eq`, `LSeries_curve_eq` | assembly | proved, modulo the rest |
 | `LFunction_curve_isMultiplicative` | `ofPowerSeries` is multiplicative, then `isMultiplicative_eulerProduct` | proved (`LFunction_isMultiplicative`, `card_residue`) |
 | `LFunction_curve_prime_pow_good` | §3 | sorry (hard: infrastructure) |
-| `LFunction_curve_prime_pow_bad` | §3 | sorry (medium) |
+| `LFunction_curve_prime_pow_bad` | §3; needs `p ≠ 2` | proved (`localPolynomial_curve`, `no_good_no_mult`, `eulerProduct_apply_pow`) |
 | `trace_eq_coeff` | Gauss, §5 | proved (`WeakBSD32a/Gauss.lean`, `docs/hecke-gauss.md`) |
 | `coeff_mul`, `coeff_prime_pow` | Hecke, §5 | proved (`WeakBSD32a/Hecke.lean`, `docs/hecke-gauss.md`) |
 | `coeff_two_pow` | `a² + b² = 2^{k+1}` with `a`, `b` odd forces `k = 0`, since `a² + b² ≡ 2 (mod 8)` | proved |

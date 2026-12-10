@@ -24,9 +24,12 @@ compare them on prime powers `ℓᵏ`:
 
 ## Remaining inputs (`sorry`)
 
-* `LFunction_curve_isMultiplicative`, `LFunction_curve_prime_pow_good`,
-  `LFunction_curve_prime_pow_bad`: the local factors (minimal models and reduction types at
-  `ℓ`, the residue field of `ℚ_ℓ` is `𝔽_ℓ`).
+* `LFunction_curve_prime_pow_good`: the local factor at `ℓ ∤ 2p` (the minimal model has good
+  reduction, and the reduction is `y² = x³ - p²x` over `𝔽_ℓ`).
+
+Proved: `LFunction_isMultiplicative` and `LFunction_curve_prime_pow_bad` (the latter needs
+`p ≠ 2`: the valuations of `Δ = 64 p⁶` and `c₄ = 48 p²` at `2` and `p` exclude good and
+multiplicative reduction).
 
 Gauss (`trace_eq_coeff`) and Hecke (`coeff_mul`, `coeff_prime_pow`, `coeff_two_pow`) are proved
 in `WeakBSD32a/Gauss.lean` and `WeakBSD32a/Hecke.lean` (`docs/hecke-gauss.md`).
@@ -133,12 +136,203 @@ theorem localEulerFactor_isMultiplicative {R : Type*} [CommRing R] [IsDomain R]
   rw [PowerSeries.constantCoeff_invOfUnit]
   simp
 
+/-- The Euler product of `ofPowerSeries (q i) (g i)`, with the `q i` distinct primes, at a power of
+`q v` is the factor at `v`. -/
+theorem eulerProduct_apply_pow {ι : Type*} [DecidableEq ι] (q : ι → ℕ) (hq : ∀ i, (q i).Prime)
+    (hinj : Function.Injective q) (g : ι → PowerSeries ℤ) (hg : ∀ i, (g i).constantCoeff = 1)
+    (v : ι) (k : ℕ) :
+    eulerProduct (fun i => ofPowerSeries (q i) (g i)) (q v ^ k) =
+      ofPowerSeries (q v) (g v) (q v ^ k) := by
+  have hN : Northcott q :=
+    (northcott_iff_tendsto q).2 (by rw [← Nat.cofinite_eq_atTop]; exact hinj.tendsto_cofinite)
+  have key := tendsTo_eulerProduct_ofPowerSeries q g hg (q v ^ k)
+  obtain ⟨s, hs, hvs⟩ := (key.and (Filter.eventually_ge_atTop ({v} : Finset ι))).exists
+  have hv : v ∈ s := by simpa using hvs
+  rw [← hs, ← Finset.mul_prod_erase s _ hv]
+  set G := ∏ i ∈ s.erase v, ofPowerSeries (q i) (g i) with hG
+  have hmult : ∀ i, (ofPowerSeries (q i) (g i)).IsMultiplicative := fun i =>
+    isMultiplicative_ofPowerSeries_of_isPrimePow _ (hq i).isPrimePow _ (hg i)
+  have hG1 : G 1 = 1 := (isMultiplicative_finsetProd _ _ fun i _ => hmult i).map_one
+  -- `G` vanishes on multiples of `ℓ = q v`
+  have hGdvd : ∀ n, q v ∣ n → G n = 0 := by
+    have : ∀ t : Finset ι, v ∉ t → ∀ n, q v ∣ n →
+        (∏ i ∈ t, ofPowerSeries (q i) (g i)) n = 0 := by
+      intro t
+      induction t using Finset.induction_on with
+      | empty =>
+        intro _ n hn
+        simp only [Finset.prod_empty]
+        have : n ≠ 1 := by rintro rfl; exact (hq v).one_lt.ne' (Nat.dvd_one.1 hn)
+        simp [this]
+      | insert w t hw ih =>
+        intro hvt n hn
+        rw [Finset.prod_insert hw, ArithmeticFunction.mul_apply]
+        refine Finset.sum_eq_zero fun x hx => ?_
+        have hxn := (Nat.mem_divisorsAntidiagonal.1 hx).1
+        have hvd : q v ∣ x.1 * x.2 := hxn ▸ hn
+        rcases (hq v).dvd_mul.1 hvd with h | h
+        · have hwv : w ≠ v := fun e => hvt (e ▸ Finset.mem_insert_self _ _)
+          rw [ofPowerSeries_apply (hq w).one_lt, Function.extend_apply', Pi.zero_apply, zero_mul]
+          rintro ⟨j, hj⟩
+          rw [← hj] at h
+          exact hwv (hinj ((Nat.prime_dvd_prime_iff_eq (hq v) (hq w)).1
+            ((hq v).dvd_of_dvd_pow h)).symm)
+        · rw [ih (fun h => hvt (Finset.mem_insert_of_mem h)) _ h, mul_zero]
+    exact fun n hn => this _ (by simp) n hn
+  rw [ArithmeticFunction.mul_apply]
+  rw [Finset.sum_eq_single (q v ^ k, 1)]
+  · simp [hG1]
+  · rintro ⟨a, b⟩ hab hne
+    have hab' := (Nat.mem_divisorsAntidiagonal.1 hab).1
+    have hb : b ≠ 1 := fun h => hne (by
+      subst h; simp at hab'; simp [hab'])
+    obtain ⟨j, -, rfl⟩ := (Nat.dvd_prime_pow (hq v)).1 (Dvd.intro_left a hab')
+    have hj : j ≠ 0 := fun h => hb (by simp [h])
+    rw [hGdvd _ (dvd_pow_self _ hj), mul_zero]
+  · intro h
+    exact absurd (Nat.mem_divisorsAntidiagonal.2 ⟨by simp, (pow_pos (hq v).pos k).ne'⟩) h
+
+open Rat.HeightOneSpectrum in
+/-- The coefficient of `W.LFunction` at `ℓᵏ` is that of the local factor at `ℓ`. -/
+theorem LFunction_apply_prime_pow (W : WeierstrassCurve ℚ) {ℓ : ℕ} (hℓ : ℓ.Prime) (k : ℕ) :
+    W.LFunction (ℓ ^ k) =
+      ((W.baseChange ((primesEquiv.symm ⟨ℓ, hℓ⟩ : HeightOneSpectrum (𝓞 ℚ)).adicCompletion ℚ)).localEulerFactor
+        ((primesEquiv.symm ⟨ℓ, hℓ⟩ : HeightOneSpectrum (𝓞 ℚ)).adicCompletionIntegers ℚ)) (ℓ ^ k) := by
+  classical
+  set v : HeightOneSpectrum (𝓞 ℚ) := primesEquiv.symm ⟨ℓ, hℓ⟩ with hv
+  have hvℓ : (primesEquiv v).1 = ℓ := congrArg Subtype.val (primesEquiv.apply_symm_apply (⟨ℓ, hℓ⟩ : Nat.Primes))
+  have hq : ∀ w : HeightOneSpectrum (𝓞 ℚ),
+      Nat.card (IsLocalRing.ResidueField (w.adicCompletionIntegers ℚ)) = (primesEquiv w).1 :=
+    card_residue
+  unfold WeierstrassCurve.LFunction WeierstrassCurve.localEulerFactor
+  simp only [hq]
+  rw [← hvℓ]
+  exact eulerProduct_apply_pow (fun w => (primesEquiv w).1) (fun w => (primesEquiv w).2)
+    (fun a b h => primesEquiv.injective (Subtype.ext h)) _
+    (fun w => by
+      simp only [WeierstrassCurve.localPowerSeries]
+      rw [PowerSeries.constantCoeff_invOfUnit]
+      simp) v k
+
 theorem LFunction_isMultiplicative (W : WeierstrassCurve ℚ) : W.LFunction.IsMultiplicative := by
   refine isMultiplicative_eulerProduct _ fun v => localEulerFactor_isMultiplicative _ ?_
   rw [card_residue]
   exact (Nat.prime_iff.mp (Rat.HeightOneSpectrum.primesEquiv v).2).isPrimePow
 
 end Local
+
+
+section Bad
+
+open WeierstrassCurve IsDedekindDomain NumberField WithZero Multiplicative Rat.HeightOneSpectrum
+
+section Val
+
+variable (v : HeightOneSpectrum (𝓞 ℚ))
+
+/-- `ℓ` is a uniformizer of the integers of the completion. -/
+theorem irreducible_natCast_adic :
+    Irreducible (((primesEquiv v).1 : ℕ) : v.adicCompletionIntegers ℚ) := by
+  have : Fact (primesEquiv v).1.Prime := ⟨(primesEquiv v).2⟩
+  let e := (adicCompletionIntegers.padicIntEquiv v).toRingEquiv
+  have h : Irreducible (e (((primesEquiv v).1 : ℕ) : v.adicCompletionIntegers ℚ)) := by
+    rw [map_natCast]; exact PadicInt.irreducible_p
+  exact (MulEquiv.irreducible_iff e.toMulEquiv).1 h
+
+theorem natCast_notMem_of_not_dvd {m : ℕ} (hm : ¬ (primesEquiv v).1 ∣ m) :
+    ((m : ℕ) : v.adicCompletionIntegers ℚ) ∉ IsLocalRing.maximalIdeal _ := by
+  have : Fact (primesEquiv v).1.Prime := ⟨(primesEquiv v).2⟩
+  let e := (adicCompletionIntegers.padicIntEquiv v).toRingEquiv
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_not]
+  have h1 : IsUnit (e ((m : ℕ) : v.adicCompletionIntegers ℚ)) := by
+    rw [map_natCast, PadicInt.isUnit_iff, PadicInt.norm_natCast_eq_one_iff]
+    exact (Nat.Prime.coprime_iff_not_dvd Fact.out).2 hm
+  exact (MulEquiv.isUnit_map e.toMulEquiv).1 h1
+
+open IsDiscreteValuationRing in
+/-- The valuation of `ℓᵃ m`, `ℓ ∤ m`, is `exp (-a)`. -/
+theorem valuation_natCast {a m : ℕ} (hm : ¬ (primesEquiv v).1 ∣ m) :
+    (maximalIdeal (v.adicCompletionIntegers ℚ)).valuation (v.adicCompletion ℚ)
+        (((((primesEquiv v).1 : ℕ) ^ a * m : ℕ)) : v.adicCompletion ℚ) = exp (-(a : ℤ)) := by
+  have hirr := irreducible_natCast_adic v
+  have hℓ0 : (((primesEquiv v).1 : ℕ) : v.adicCompletionIntegers ℚ) ≠ 0 := hirr.ne_zero
+  have hval : (maximalIdeal (v.adicCompletionIntegers ℚ)).intValuation
+      (((primesEquiv v).1 : ℕ) : v.adicCompletionIntegers ℚ) = exp (-1 : ℤ) :=
+    HeightOneSpectrum.intValuation_singleton _ hℓ0 (hirr.maximalIdeal_eq)
+  have hm1 : (maximalIdeal (v.adicCompletionIntegers ℚ)).intValuation
+      ((m : ℕ) : v.adicCompletionIntegers ℚ) = 1 :=
+    HeightOneSpectrum.intValuation_eq_one_iff.2 (natCast_notMem_of_not_dvd v hm)
+  rw [← map_natCast (algebraMap (v.adicCompletionIntegers ℚ) (v.adicCompletion ℚ)),
+    HeightOneSpectrum.valuation_of_algebraMap]
+  push_cast
+  rw [map_mul, map_pow, hval, hm1, mul_one, ← exp_nsmul]
+  simp
+
+end Val
+
+theorem no_good_no_mult {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (W : WeierstrassCurve K) {a : ℕ}
+    (ha : 0 < a)
+    (hΔ : (IsDiscreteValuationRing.maximalIdeal R).valuation K W.Δ = exp (-6 : ℤ))
+    (hc : (IsDiscreteValuationRing.maximalIdeal R).valuation K W.c₄ = exp (-(a : ℤ)))
+    (C : WeierstrassCurve.VariableChange K) :
+    ¬ (IsDiscreteValuationRing.maximalIdeal R).valuation K (C • W).Δ = 1 ∧
+    ¬ ((IsDiscreteValuationRing.maximalIdeal R).valuation K (C • W).Δ < 1 ∧
+       (IsDiscreteValuationRing.maximalIdeal R).valuation K (C • W).c₄ = 1) := by
+  set v := (IsDiscreteValuationRing.maximalIdeal R).valuation K with hv
+  have hu : v (C.u⁻¹ : Kˣ) ≠ 0 := by simp
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, v ((C.u⁻¹ : Kˣ) : K) = exp m := ⟨_, (exp_log hu).symm⟩
+  have h12 : v (C • W).Δ = exp (12 * m - 6) := by
+    rw [WeierstrassCurve.variableChange_Δ, map_mul, map_pow, hm, hΔ, ← exp_nsmul, ← exp_add]
+    congr 1
+  have h4 : v (C • W).c₄ = exp (4 * m - a) := by
+    rw [WeierstrassCurve.variableChange_c₄, map_mul, map_pow, hm, hc, ← exp_nsmul, ← exp_add]
+    congr 1
+  constructor
+  · rw [h12, ← exp_zero, exp_inj]; omega
+  · rintro ⟨h1, h2⟩
+    rw [h12, ← exp_zero, exp_lt_exp] at h1
+    rw [h4, ← exp_zero, exp_inj] at h2
+    omega
+
+/-- If the valuations of `Δ` and `c₄` are `exp (-6)` and `exp (-a)`, `a > 0`, no model has good or
+multiplicative reduction, so the local polynomial is `1`. -/
+theorem localPolynomial_eq_one {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (W : WeierstrassCurve K) {a : ℕ}
+    (ha : 0 < a)
+    (hΔ : (IsDiscreteValuationRing.maximalIdeal R).valuation K W.Δ = exp (-6 : ℤ))
+    (hc : (IsDiscreteValuationRing.maximalIdeal R).valuation K W.c₄ = exp (-(a : ℤ))) :
+    W.localPolynomial R = 1 := by
+  have key := no_good_no_mult (R := R) W ha hΔ hc (W.exists_isMinimal R).choose
+  have hmin : W.minimal R = (W.exists_isMinimal R).choose • W := rfl
+  unfold localPolynomial
+  split_ifs with h1 h2 h3
+  · have := h1.goodReduction
+    rw [hmin] at this
+    exact absurd this key.1
+  · have := h2.badReduction
+    have h2' := h2.multiplicativeReduction
+    rw [hmin] at this h2'
+    exact absurd ⟨this, h2'⟩ key.2
+  · have := h3.badReduction
+    have h2' := h3.multiplicativeReduction
+    rw [hmin] at this h2'
+    exact absurd ⟨this, h2'⟩ key.2
+  · rfl
+
+/-- With local polynomial `1`, the local factor vanishes at `qᵏ`, `k ≠ 0`. -/
+theorem localEulerFactor_apply_pow_eq_zero {R : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    (W : WeierstrassCurve K) (h : W.localPolynomial R = 1)
+    (hq : 1 < Nat.card (IsLocalRing.ResidueField R)) {k : ℕ} (hk : k ≠ 0) :
+    W.localEulerFactor R (Nat.card (IsLocalRing.ResidueField R) ^ k) = 0 := by
+  have h1 : PowerSeries.invOfUnit (1 : PowerSeries ℤ) 1 = 1 := by
+    simpa using PowerSeries.mul_invOfUnit (1 : PowerSeries ℤ) 1 (by simp)
+  unfold localEulerFactor localPowerSeries
+  rw [h, ofPowerSeries_apply_pow hq]
+  simpa [PowerSeries.coeff_one, hk] using congrArg (PowerSeries.coeff k) h1
+
+end Bad
 
 theorem LFunction_curve_isMultiplicative (p : ℕ) : (curve p).LFunction.IsMultiplicative :=
   LFunction_isMultiplicative _
@@ -149,10 +343,80 @@ theorem LFunction_curve_prime_pow_good (p : ℕ) [Fact p.Prime] {ℓ : ℕ} [Fac
     (curve p).LFunction (ℓ ^ k) = heckeSeq (trace ℓ ((p : ZMod ℓ) ^ 2)) ℓ k := by
   sorry
 
+theorem curve_Δ (p : ℕ) : (curve p).Δ = 64 * (p : ℚ) ^ 6 := by
+  simp only [curve, WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
+    WeierstrassCurve.b₆, WeierstrassCurve.b₈]
+  ring
+
+theorem curve_c₄ (p : ℕ) : (curve p).c₄ = 48 * (p : ℚ) ^ 2 := by
+  simp only [curve, WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄]
+  ring
+
+section BadCurve
+
+open WeierstrassCurve IsDedekindDomain NumberField WithZero Multiplicative Rat.HeightOneSpectrum
+
+/-- At `ℓ = 2` or `ℓ = p` (`p` odd), the local polynomial of `E_p` is `1`. -/
+theorem localPolynomial_curve (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2)
+    (v : HeightOneSpectrum (𝓞 ℚ)) (hv : (primesEquiv v).1 = 2 ∨ (primesEquiv v).1 = p) :
+    ((curve p).baseChange (v.adicCompletion ℚ)).localPolynomial
+      (v.adicCompletionIntegers ℚ) = 1 := by
+  have hpp : p.Prime := Fact.out
+  have hodd : Odd p := hpp.odd_of_ne_two hp2
+  have hΔ : ((curve p).baseChange (v.adicCompletion ℚ)).Δ = ((64 * p ^ 6 : ℕ) : v.adicCompletion ℚ) := by
+    rw [baseChange, map_Δ, curve_Δ]; simp [map_mul, map_pow, map_natCast, map_ofNat]
+  have hc : ((curve p).baseChange (v.adicCompletion ℚ)).c₄ = ((48 * p ^ 2 : ℕ) : v.adicCompletion ℚ) := by
+    rw [baseChange, map_c₄, curve_c₄]; simp [map_mul, map_pow, map_natCast, map_ofNat]
+  rcases hv with hv | hv
+  · -- `ℓ = 2`
+    have h2 : ¬ (primesEquiv v).1 ∣ p ^ 6 := by
+      rw [hv]; exact fun h => (Nat.not_even_iff_odd.2 (hodd.pow)) (even_iff_two_dvd.2 h)
+    have h3 : ¬ (primesEquiv v).1 ∣ 3 * p ^ 2 := by
+      rw [hv]; exact fun h => (Nat.not_even_iff_odd.2 (Odd.mul (by decide : Odd 3) hodd.pow))
+        (even_iff_two_dvd.2 h)
+    refine localPolynomial_eq_one _ (a := 4) (by norm_num) ?_ ?_
+    · rw [hΔ, show 64 * p ^ 6 = (primesEquiv v).1 ^ 6 * p ^ 6 by rw [hv]; ring,
+        valuation_natCast v h2]
+      norm_num
+    · rw [hc, show 48 * p ^ 2 = (primesEquiv v).1 ^ 4 * (3 * p ^ 2) by rw [hv]; ring,
+        valuation_natCast v h3]
+  · -- `ℓ = p`
+    have h64 : ¬ (primesEquiv v).1 ∣ 64 := by
+      rw [hv]; intro h
+      have := (Nat.prime_dvd_prime_iff_eq hpp Nat.prime_two).1
+        (hpp.dvd_of_dvd_pow (show p ∣ 2 ^ 6 by norm_num; exact h))
+      exact hp2 this
+    obtain ⟨e, m, hm, h48⟩ := Nat.exists_eq_pow_mul_and_not_dvd (show 48 ≠ 0 by norm_num) p
+      hpp.ne_one
+    refine localPolynomial_eq_one _ (a := 2 + e) (by omega) ?_ ?_
+    · rw [hΔ, show 64 * p ^ 6 = (primesEquiv v).1 ^ 6 * 64 by rw [hv]; ring,
+        valuation_natCast v h64]
+      norm_num
+    · rw [hc, show 48 * p ^ 2 = (primesEquiv v).1 ^ (2 + e) * m by rw [hv, h48]; ring,
+        valuation_natCast v (by rwa [hv])]
+
+end BadCurve
+
+open IsDedekindDomain NumberField in
 /-- Additive reduction at `2` and `p`. -/
-theorem LFunction_curve_prime_pow_bad (p : ℕ) [Fact p.Prime] {ℓ : ℕ} (hℓ : ℓ = 2 ∨ ℓ = p) {k : ℕ}
-    (hk : k ≠ 0) : (curve p).LFunction (ℓ ^ k) = 0 := by
-  sorry
+theorem LFunction_curve_prime_pow_bad (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) {ℓ : ℕ}
+    (hℓ : ℓ = 2 ∨ ℓ = p) {k : ℕ} (hk : k ≠ 0) : (curve p).LFunction (ℓ ^ k) = 0 := by
+  have hℓp : ℓ.Prime := by
+    rcases hℓ with rfl | rfl
+    · exact Nat.prime_two
+    · exact Fact.out
+  open Rat.HeightOneSpectrum in
+  rw [LFunction_apply_prime_pow _ hℓp k]
+  open Rat.HeightOneSpectrum in
+  set v : HeightOneSpectrum (𝓞 ℚ) := primesEquiv.symm ⟨ℓ, hℓp⟩ with hv
+  have hvℓ : (Rat.HeightOneSpectrum.primesEquiv v).1 = ℓ :=
+    congrArg Subtype.val (Rat.HeightOneSpectrum.primesEquiv.apply_symm_apply (⟨ℓ, hℓp⟩ : Nat.Primes))
+  have hcard := card_residue v
+  rw [hvℓ] at hcard
+  have hpoly := localPolynomial_curve p hp2 v (by rw [hvℓ]; exact hℓ)
+  have := localEulerFactor_apply_pow_eq_zero ((curve p).baseChange (v.adicCompletion ℚ)) hpoly
+    (R := v.adicCompletionIntegers ℚ) (by rw [hcard]; exact hℓp.one_lt) hk
+  rwa [hcard] at this
 
 /-! ### §5: Gauss and Hecke -/
 
@@ -197,7 +461,8 @@ theorem twistFn_isMultiplicative (p : ℕ) : (twistFn p).IsMultiplicative := by
   simp only [twistFn, ArithmeticFunction.coe_mk, twistCoeff, jacobiSym.mul_right, coeff_mul hmn]
   ring
 
-theorem LFunction_curve_eq (p : ℕ) [Fact p.Prime] : (curve p).LFunction = twistFn p := by
+theorem LFunction_curve_eq (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) :
+    (curve p).LFunction = twistFn p := by
   refine (IsMultiplicative.eq_iff_eq_on_prime_powers _ (LFunction_curve_isMultiplicative p) _
     (twistFn_isMultiplicative p)).2 fun ℓ k hℓ => ?_
   have := Fact.mk hℓ
@@ -205,13 +470,13 @@ theorem LFunction_curve_eq (p : ℕ) [Fact p.Prime] : (curve p).LFunction = twis
   · simp [(LFunction_curve_isMultiplicative p).map_one, (twistFn_isMultiplicative p).map_one]
   simp only [twistFn, ArithmeticFunction.coe_mk, twistCoeff, jacobiSym.pow_right]
   by_cases h2 : ℓ = 2
-  · rw [LFunction_curve_prime_pow_bad p (Or.inl h2) hk.ne', h2, coeff_two_pow hk.ne', mul_zero]
+  · rw [LFunction_curve_prime_pow_bad p hp2 (Or.inl h2) hk.ne', h2, coeff_two_pow hk.ne', mul_zero]
   by_cases hpℓ : ℓ = p
   · subst hpℓ
     have : jacobiSym (ℓ : ℤ) ℓ = 0 := by
       rw [jacobiSym.eq_zero_iff_not_coprime, Int.gcd_self]
       simpa using hℓ.one_lt.ne'
-    rw [LFunction_curve_prime_pow_bad ℓ (Or.inr rfl) hk.ne', this, zero_pow hk.ne', zero_mul]
+    rw [LFunction_curve_prime_pow_bad ℓ hp2 (Or.inr rfl) hk.ne', this, zero_pow hk.ne', zero_mul]
   -- good reduction
   have hpz : ((p : ℕ) : ZMod ℓ) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
@@ -225,13 +490,13 @@ theorem LFunction_curve_eq (p : ℕ) [Fact p.Prime] : (curve p).LFunction = twis
   rw [hχ, quadraticChar_sq_one hpz]
 
 /-- The coefficients of Mathlib's `L`-function of `E_p` are `(p/n) aₙ`. -/
-theorem LFunction_curve_apply (p : ℕ) [Fact p.Prime] (n : ℕ) :
+theorem LFunction_curve_apply (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (n : ℕ) :
     (curve p).LFunction n = twistCoeff p n := by
-  rw [LFunction_curve_eq]
+  rw [LFunction_curve_eq p hp2]
   rfl
 
-theorem LSeries_curve_eq (p : ℕ) [Fact p.Prime] (s : ℂ) :
+theorem LSeries_curve_eq (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (s : ℂ) :
     (curve p).LSeries s = LSeries (fun n => (twistCoeff p n : ℂ)) s :=
-  LSeries_congr (fun {n} _ => by simp [LFunction_curve_apply]) s
+  LSeries_congr (fun {n} _ => by simp [LFunction_curve_apply p hp2]) s
 
 end WeakBSD32a.InfiniteFamily
