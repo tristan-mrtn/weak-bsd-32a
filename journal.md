@@ -58,6 +58,14 @@ positivity route unnecessary. `lake` warns when a file imports `Mathlib` without
   `LSeries_curve_eq`; `isLFunction_iff` gets it from `p ≡ 3 (mod 4)`. The main statement is
   unchanged.
 
-**State.** 4 `sorry`: 1 in `LSeriesBridge.lean` (good reduction), 3 in `TwistCentralValue.lean`.
-**Next.** `LFunction_curve_prime_pow_good`: the minimal model at `ℓ ∤ 2p` is `y² = x³ − p²x` up to a
-unit change of variable; its reduction has `trace ℓ (p²)` as trace of Frobenius.
+* **`LFunction_curve_prime_pow_good` proved; `LSeriesBridge.lean` is `sorry`-free.** Point count is
+  invariant under change of variable (`card_point_variableChange`); for `Δ` a unit the minimal model
+  reduces to `W₀ mod ℓ` (`card_reduction_minimal`), so `localPolynomial = 1 − aT + ℓT²` with
+  `a = ℓ + 1 − #E(𝔽_ℓ)` (`localPolynomial_of_isUnit_Δ`). For `curveR` (`y² = x³ − p²x` over the
+  completion's integers, `Δ = 64p⁶` a unit when `ℓ ∤ 2p`) the count over the residue field equals
+  that over `ZMod ℓ` (`card_points_curveR`), so `a = trace ℓ (p²)`.
+
+**State.** 3 `sorry`, all in `TwistCentralValue.lean` (`A_eq`, `centralValue_rat`,
+`isIntegral_A_sq_div_two`).
+**Next.** Rewrite the central-value statements per `docs/twist-central-value.md` §5bis, then attack
+identity (K).

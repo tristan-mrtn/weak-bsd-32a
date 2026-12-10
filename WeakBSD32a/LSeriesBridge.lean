@@ -237,6 +237,26 @@ theorem eulerProduct_apply_pow {ι : Type*} [DecidableEq ι] (q : ι → ℕ) (h
     exact absurd (Nat.mem_divisorsAntidiagonal.2 ⟨by simp, (pow_pos (hq v).pos k).ne'⟩) h
 
 open Rat.HeightOneSpectrum in
+/-- The coefficient of `W.LFunction` at `ℓᵏ`, `ℓ` the prime of `v`, is that of the local factor. -/
+theorem LFunction_apply_prime_pow_v (W : WeierstrassCurve ℚ) (v : HeightOneSpectrum (𝓞 ℚ))
+    (k : ℕ) :
+    W.LFunction ((primesEquiv v).1 ^ k) =
+      ((W.baseChange (v.adicCompletion ℚ)).localEulerFactor (v.adicCompletionIntegers ℚ))
+        ((primesEquiv v).1 ^ k) := by
+  classical
+  have hq : ∀ w : HeightOneSpectrum (𝓞 ℚ),
+      Nat.card (IsLocalRing.ResidueField (w.adicCompletionIntegers ℚ)) = (primesEquiv w).1 :=
+    card_residue
+  unfold WeierstrassCurve.LFunction WeierstrassCurve.localEulerFactor
+  simp only [hq]
+  exact eulerProduct_apply_pow (fun w => (primesEquiv w).1) (fun w => (primesEquiv w).2)
+    (fun a b h => primesEquiv.injective (Subtype.ext h)) _
+    (fun w => by
+      simp only [WeierstrassCurve.localPowerSeries]
+      rw [PowerSeries.constantCoeff_invOfUnit]
+      simp) v k
+
+open Rat.HeightOneSpectrum in
 /-- The coefficient of `W.LFunction` at `ℓᵏ` is that of the local factor at `ℓ`. -/
 theorem LFunction_apply_prime_pow (W : WeierstrassCurve ℚ) {ℓ : ℕ} (hℓ : ℓ.Prime) (k : ℕ) :
     W.LFunction (ℓ ^ k) =
@@ -327,6 +347,28 @@ theorem card_point_variableChange {F : Type*} [Field F] (W : WeierstrassCurve F)
         · simp; field_simp; ring }
   exact Nat.card_congr ((pointEquivOption (C • W)).trans
     ((Equiv.optionCongr e).trans (pointEquivOption W).symm))
+
+
+theorem card_point_curve {F : Type*} [Field F] [Finite F] (c : F)
+    [(⟨0, 0, 0, -c, 0⟩ : WeierstrassCurve F).IsElliptic] :
+    Nat.card (⟨0, 0, 0, -c, 0⟩ : WeierstrassCurve F).toAffine.Point =
+      Nat.card {xy : F × F // xy.2 ^ 2 = xy.1 ^ 3 - c * xy.1} + 1 := by
+  have e : {xy : F × F // (⟨0, 0, 0, -c, 0⟩ : WeierstrassCurve F).toAffine.Equation xy.1 xy.2} ≃
+      {xy : F × F // xy.2 ^ 2 = xy.1 ^ 3 - c * xy.1} :=
+    Equiv.subtypeEquivRight fun xy => by
+      rw [Affine.equation_iff]
+      constructor <;> intro h <;> simp at h ⊢ <;> linear_combination h
+  rw [Nat.card_congr (pointEquivOption _), Nat.card_congr (Equiv.optionCongr e)]
+  classical
+  have := Fintype.ofFinite {xy : F × F // xy.2 ^ 2 = xy.1 ^ 3 - c * xy.1}
+  rw [Nat.card_eq_fintype_card, Fintype.card_option, ← Nat.card_eq_fintype_card]
+
+theorem card_solutions_congr {F F' : Type*} [Field F] [Field F'] (e : F ≃+* F') (c : F) :
+    Nat.card {xy : F × F // xy.2 ^ 2 = xy.1 ^ 3 - c * xy.1} =
+      Nat.card {xy : F' × F' // xy.2 ^ 2 = xy.1 ^ 3 - e c * xy.1} :=
+  Nat.card_congr (Equiv.subtypeEquiv (e.prodCongr e).toEquiv (fun xy => by
+    rw [← e.apply_eq_iff_eq]
+    simp))
 
 end PointCount
 
@@ -442,6 +484,28 @@ end
 
 end MinimalModel
 
+section MinimalModel2
+
+open WeierstrassCurve Polynomial
+
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- A curve with an integral model of unit discriminant has good reduction: its local polynomial is
+`1 - aT + qT²`, with `q` the size of the residue field and `a = q + 1 - #W₀(κ)`. -/
+theorem localPolynomial_of_isUnit_Δ (W₀ : WeierstrassCurve R) (hΔ : IsUnit W₀.Δ) :
+    (W₀.baseChange K).localPolynomial R =
+      1 - C ((Nat.card (IsLocalRing.ResidueField R) : ℤ) + 1 -
+          Nat.card (W₀.map (IsLocalRing.residue R)).toAffine.Point) * X +
+        C (Nat.card (IsLocalRing.ResidueField R) : ℤ) * X ^ 2 := by
+  classical
+  have hgood : (((W₀.baseChange K).minimal R)).HasGoodReduction R :=
+    { goodReduction := valuation_minimal_Δ W₀ hΔ }
+  unfold localPolynomial
+  simp only [hgood, ↓reduceIte, card_reduction_minimal W₀ hΔ]
+
+end MinimalModel2
+
 section Bad
 
 open WeierstrassCurve IsDedekindDomain NumberField WithZero Multiplicative Rat.HeightOneSpectrum
@@ -554,6 +618,65 @@ theorem localEulerFactor_apply_pow_eq_zero {R : Type*} [CommRing R] [IsDomain R]
 
 end Bad
 
+section GoodCurve
+
+open WeierstrassCurve IsDedekindDomain NumberField Rat.HeightOneSpectrum
+
+variable (v : HeightOneSpectrum (𝓞 ℚ)) (p : ℕ)
+
+/-- `E_p` over the integers of the completion at `v`. -/
+noncomputable def curveR : WeierstrassCurve (v.adicCompletionIntegers ℚ) :=
+  ⟨0, 0, 0, -(p : v.adicCompletionIntegers ℚ) ^ 2, 0⟩
+
+theorem curve_baseChange :
+    (curve p).baseChange (v.adicCompletion ℚ) = (curveR v p).baseChange (v.adicCompletion ℚ) := by
+  ext <;> simp [curve, curveR, baseChange]
+
+theorem curveR_Δ : (curveR v p).Δ = ((64 * p ^ 6 : ℕ) : v.adicCompletionIntegers ℚ) := by
+  simp only [curveR, WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
+    WeierstrassCurve.b₆, WeierstrassCurve.b₈]
+  push_cast
+  ring
+
+theorem isUnit_curveR_Δ [Fact p.Prime] (h2 : (primesEquiv v).1 ≠ 2) (hp : (primesEquiv v).1 ≠ p) :
+    IsUnit (curveR v p).Δ := by
+  have hℓ : (primesEquiv v).1.Prime := (primesEquiv v).2
+  have hpp : p.Prime := Fact.out
+  rw [curveR_Δ, ← IsLocalRing.notMem_maximalIdeal]
+  refine natCast_notMem_of_not_dvd v fun h => ?_
+  rcases (Nat.Prime.dvd_mul hℓ).1 h with h | h
+  · exact h2 ((Nat.prime_dvd_prime_iff_eq hℓ Nat.prime_two).1
+      (hℓ.dvd_of_dvd_pow (show (primesEquiv v).1 ∣ 2 ^ 6 by norm_num; exact h)))
+  · exact hp ((Nat.prime_dvd_prime_iff_eq hℓ hpp).1 (hℓ.dvd_of_dvd_pow h))
+
+
+/-- The reduction of `E_p` at `ℓ ∤ 2p` has `1 + #{(x, y) ∈ 𝔽_ℓ² : y² = x³ - p²x}` points. -/
+theorem card_points_curveR [Fact p.Prime] (h2 : (primesEquiv v).1 ≠ 2) (hp : (primesEquiv v).1 ≠ p) :
+    haveI : Fact (primesEquiv v).1.Prime := ⟨(primesEquiv v).2⟩
+    Nat.card ((curveR v p).map (IsLocalRing.residue (v.adicCompletionIntegers ℚ))).toAffine.Point =
+      (Finset.univ.filter fun q : ZMod (primesEquiv v).1 × ZMod (primesEquiv v).1 =>
+        q.2 ^ 2 = q.1 ^ 3 - (p : ZMod (primesEquiv v).1) ^ 2 * q.1).card + 1 := by
+  have : Fact (primesEquiv v).1.Prime := ⟨(primesEquiv v).2⟩
+  let e : IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ) ≃+* ZMod (primesEquiv v).1 :=
+    (IsLocalRing.ResidueField.mapEquiv
+      (adicCompletionIntegers.padicIntEquiv v).toRingEquiv).trans PadicInt.residueField
+  have : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) :=
+    Finite.of_equiv _ e.symm.toEquiv
+  have hmap : (curveR v p).map (IsLocalRing.residue (v.adicCompletionIntegers ℚ)) =
+      (⟨0, 0, 0, -((p : IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) ^ 2), 0⟩ :
+        WeierstrassCurve (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))) := by
+    ext <;> simp [curveR]
+  have hell : (⟨0, 0, 0, -((p : IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) ^ 2), 0⟩ :
+      WeierstrassCurve (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ))).IsElliptic := by
+    rw [← hmap, isElliptic_iff, map_Δ]
+    exact (isUnit_curveR_Δ v p h2 hp).map _
+  rw [hmap, card_point_curve, card_solutions_congr e, Nat.card_eq_fintype_card,
+    Fintype.card_subtype]
+  simp
+
+end GoodCurve
+
+
 theorem LFunction_curve_isMultiplicative (p : ℕ) : (curve p).LFunction.IsMultiplicative :=
   LFunction_isMultiplicative _
 
@@ -561,7 +684,22 @@ theorem LFunction_curve_isMultiplicative (p : ℕ) : (curve p).LFunction.IsMulti
 theorem LFunction_curve_prime_pow_good (p : ℕ) [Fact p.Prime] {ℓ : ℕ} [Fact ℓ.Prime] (h2 : ℓ ≠ 2)
     (hp : ℓ ≠ p) (k : ℕ) :
     (curve p).LFunction (ℓ ^ k) = heckeSeq (trace ℓ ((p : ZMod ℓ) ^ 2)) ℓ k := by
-  sorry
+  obtain ⟨v, hvℓ⟩ : ∃ v : IsDedekindDomain.HeightOneSpectrum (NumberField.RingOfIntegers ℚ),
+      (Rat.HeightOneSpectrum.primesEquiv v).1 = ℓ :=
+    ⟨Rat.HeightOneSpectrum.primesEquiv.symm ⟨ℓ, Fact.out⟩,
+      congrArg Subtype.val (Rat.HeightOneSpectrum.primesEquiv.apply_symm_apply
+        (⟨ℓ, Fact.out⟩ : Nat.Primes))⟩
+  subst hvℓ
+  rw [LFunction_apply_prime_pow_v]
+  unfold WeierstrassCurve.localEulerFactor WeierstrassCurve.localPowerSeries
+  rw [curve_baseChange, localPolynomial_of_isUnit_Δ (curveR v p) (isUnit_curveR_Δ v p h2 hp),
+    card_residue, card_points_curveR v p h2 hp,
+    ofPowerSeries_apply_pow (Fact.out : (Rat.HeightOneSpectrum.primesEquiv v).1.Prime).one_lt]
+  simp only [Nat.cast_add, Nat.cast_one]
+  rw [coeff_invOfUnit_quadratic]
+  unfold trace
+  refine congrArg (fun a => heckeSeq a _ k) ?_
+  ring
 
 theorem curve_Δ (p : ℕ) : (curve p).Δ = 64 * (p : ℚ) ^ 6 := by
   simp only [curve, WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
