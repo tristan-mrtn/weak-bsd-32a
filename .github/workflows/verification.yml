@@ -10,7 +10,7 @@ on:
 # The repository is private: Actions minutes are metered. A newer push cancels the older run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lean:
