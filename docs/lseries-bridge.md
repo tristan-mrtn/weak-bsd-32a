@@ -45,9 +45,9 @@ sides agree because:
 | `LFunction_curve_isMultiplicative` | `ofPowerSeries` is multiplicative, then `isMultiplicative_eulerProduct` | sorry (easy–medium) |
 | `LFunction_curve_prime_pow_good` | §3 | sorry (hard: infrastructure) |
 | `LFunction_curve_prime_pow_bad` | §3 | sorry (medium) |
-| `trace_eq_coeff` | Gauss, §5 | sorry (hard) |
-| `coeff_mul`, `coeff_prime_pow` | Hecke, §5 | sorry (hard) |
-| `coeff_two_pow` | `a² + b² = 2^{k+1}` with `a`, `b` odd forces `k = 0`, since `a² + b² ≡ 2 (mod 8)` | sorry (easy) |
+| `trace_eq_coeff` | Gauss, §5 | proved (`WeakBSD32a/Gauss.lean`, `docs/hecke-gauss.md`) |
+| `coeff_mul`, `coeff_prime_pow` | Hecke, §5 | proved (`WeakBSD32a/Hecke.lean`, `docs/hecke-gauss.md`) |
+| `coeff_two_pow` | `a² + b² = 2^{k+1}` with `a`, `b` odd forces `k = 0`, since `a² + b² ≡ 2 (mod 8)` | proved |
 
 ## 3. Local factors
 
@@ -66,7 +66,9 @@ sides agree because:
 There are `1 + χ(a)` square roots of `a` in `𝔽_ℓ`, so `a_ℓ(y² = x³ − cx) = −∑ₓ χ(x³ − cx)`.
 Substituting `x ↦ c x`, we get `χ((cx)³ − c²·cx) = χ(c)³ χ(x³ − x) = χ(c) χ(x³ − x)`.
 
-## 5. Gauss and Hecke (the deep part)
+## 5. Gauss and Hecke (proved)
+
+The detailed proof is `docs/hecke-gauss.md`; this section is the outline.
 
 `coeff n = ½ ∑ a`, over the `(a, b)` with `a ≡ 1 (mod 4)`, `b` odd and `a² + b² = 2n`. Up to
 normalisation, this is the Hecke character of `ℚ(i)` attached to `32a`: `coeff n = ∑_{N𝔞 = n} ψ(𝔞)`.
@@ -81,6 +83,6 @@ normalisation, this is the Hecke character of `ℚ(i)` attached to `32a`: `coeff
 
 ## 6. Order of work
 
-1. `coeff_two_pow`, `LFunction_curve_isMultiplicative`, then the Euler product at prime powers.
+1. `LFunction_curve_isMultiplicative`, then the Euler product at prime powers.
 2. The local factors (§3): this is new Mathlib-level infrastructure.
-3. Hecke (§5), then Gauss for `ℓ ≡ 3 (mod 4)` (easy), then for `ℓ ≡ 1 (mod 4)` (Jacobi sums).
+3. Hecke and Gauss (§5): **done**.

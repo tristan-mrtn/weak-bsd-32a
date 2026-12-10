@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Tristan Martin (with Claude Code, Opus 5.5)
 -/
 import WeakBSD32a.TwistCentralValue
+import WeakBSD32a.Gauss
 
 /-!
 # Mathlib's `L`-function of `E_p` is the twisted Hecke series
@@ -25,8 +26,10 @@ compare them on prime powers `ℓᵏ`:
 
 * `LFunction_curve_isMultiplicative`, `LFunction_curve_prime_pow_good`,
   `LFunction_curve_prime_pow_bad`: the local factors (minimal models and reduction types at
-  `ℓ`, the residue field of `ℚ_ℓ` is `𝔽_ℓ`);
-* `trace_eq_coeff` (Gauss), `coeff_mul`, `coeff_prime_pow`, `coeff_two_pow` (Hecke).
+  `ℓ`, the residue field of `ℚ_ℓ` is `𝔽_ℓ`).
+
+Gauss (`trace_eq_coeff`) and Hecke (`coeff_mul`, `coeff_prime_pow`, `coeff_two_pow`) are proved
+in `WeakBSD32a/Gauss.lean` and `WeakBSD32a/Hecke.lean` (`docs/hecke-gauss.md`).
 -/
 
 open WeakBSD32a.TwistCentralValue ArithmeticFunction
@@ -69,7 +72,7 @@ def trace (ℓ : ℕ) [NeZero ℓ] (c : ZMod ℓ) : ℤ :=
 theorem card_sq_eq {ℓ : ℕ} [Fact ℓ.Prime] (h2 : ℓ ≠ 2) (a : ZMod ℓ) :
     ((Finset.univ.filter fun y : ZMod ℓ => y ^ 2 = a).card : ℤ) = 1 + quadraticChar (ZMod ℓ) a := by
   have := quadraticChar_card_sqrts (F := ZMod ℓ) (by rwa [ZMod.ringChar_zmod_n]) a
-  simp only [Set.toFinset_setOf] at this
+  simp only [Set.toFinset_ofPred] at this
   rw [this]
   ring
 
@@ -112,27 +115,33 @@ theorem LFunction_curve_prime_pow_bad (p : ℕ) [Fact p.Prime] {ℓ : ℕ} (hℓ
     (hk : k ≠ 0) : (curve p).LFunction (ℓ ^ k) = 0 := by
   sorry
 
-/-! ### §5: Gauss and Hecke (`sorry`) -/
-
-/-- Gauss: `a_ℓ(y² = x³ - x) = coeff ℓ`. -/
-theorem trace_eq_coeff {ℓ : ℕ} [Fact ℓ.Prime] (h2 : ℓ ≠ 2) : trace ℓ 1 = coeff ℓ := by
-  sorry
-
-theorem coeff_mul {m n : ℕ} (h : m.Coprime n) : coeff (m * n) = coeff m * coeff n := by
-  sorry
-
-theorem coeff_prime_pow {ℓ : ℕ} (hℓ : ℓ.Prime) (h2 : ℓ ≠ 2) (k : ℕ) :
-    coeff (ℓ ^ k) = heckeSeq (coeff ℓ) ℓ k := by
-  sorry
-
-theorem coeff_two_pow {k : ℕ} (hk : k ≠ 0) : coeff (2 ^ k) = 0 := by
-  sorry
-
-/-! ### Assembly -/
+/-! ### §5: Gauss and Hecke -/
 
 theorem coeff_zero : coeff 0 = 0 := by decide
 
 theorem coeff_one : coeff 1 = 1 := by decide +kernel
+
+/-- Gauss: `a_ℓ(y² = x³ - x) = coeff ℓ`. -/
+theorem trace_eq_coeff {ℓ : ℕ} [Fact ℓ.Prime] (h2 : ℓ ≠ 2) : trace ℓ 1 = coeff ℓ := by
+  simpa only [trace_eq_neg_sum h2, one_mul] using Gauss.neg_sum_eq_coeff h2
+
+theorem coeff_mul {m n : ℕ} (h : m.Coprime n) : coeff (m * n) = coeff m * coeff n :=
+  Hecke.coeff_mul h
+
+theorem coeff_prime_pow {ℓ : ℕ} (hℓ : ℓ.Prime) (h2 : ℓ ≠ 2) (k : ℕ) :
+    coeff (ℓ ^ k) = heckeSeq (coeff ℓ) ℓ k := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    match k with
+    | 0 => simp [heckeSeq, coeff_one]
+    | 1 => simp [heckeSeq]
+    | k + 2 =>
+      rw [Hecke.coeff_prime_pow_add_two hℓ h2, heckeSeq, ih (k + 1) (by omega), ih k (by omega)]
+
+theorem coeff_two_pow {k : ℕ} (hk : k ≠ 0) : coeff (2 ^ k) = 0 :=
+  Hecke.coeff_two_pow hk
+
+/-! ### Assembly -/
 
 /-- `n ↦ (p/n) aₙ` as an arithmetic function. -/
 def twistFn (p : ℕ) : ArithmeticFunction ℤ :=

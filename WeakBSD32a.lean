@@ -5,6 +5,8 @@ import WeakBSD32a.Dirichlet
 import WeakBSD32a.LOne
 import WeakBSD32a.TwistContinuation
 import WeakBSD32a.TwistCentralValue
+import WeakBSD32a.Hecke
+import WeakBSD32a.Gauss
 import WeakBSD32a.LSeriesBridge
 import WeakBSD32a.InfiniteFamily
 import WeakBSD32a.SquareLattice
