@@ -144,3 +144,16 @@ identity (K).
   sorry-free (standard axioms only) and listed in `Verify.lean`. The 2-adic side of §5bis is finished.
 **State.** 1 `sorry`: `A_eq` (identity (K)).
 **Next.** Break `A_eq` down (Eisenstein–Kronecker, §3).
+
+## 2026-12-10 (orchestration, A_eq: checks and plan)
+
+* **R 2.16, R 2.18 checked** (`scripts/check_twist_central_value.py`): `S₀−S₁+S₂−S₃ = 2ipε L/ϖ`,
+  `S₀+S₁+S₂+S₃ = ip(p+1)/2`, `A = S₀+S₂`, for `p = 3, …, 43`, errors `< 10⁻¹²`.
+* **Plan for `A_eq`** (`docs/twist-central-value.md` §3bis, roadmap K1–K15). Route without Weierstrass `ζ`,
+  Legendre or Kronecker's limit formula: `1/(℘ − i) = c₁(Z(u−u₁) − Z(u+u₁)) + C` with the cotangent series
+  `Z(u) = Σₙ π cot π(u+ni)` (Liouville, L1); `A` is purely imaginary, so only `R = Re Z` (`ℤ²`-periodic)
+  matters. On the `L` side, the strong FE-pair of `TwistContinuation` gives `L(1) = 4πp ∫₀^∞ θ_p`; the
+  functional equation of the odd kernel alone turns it into the double series of `R`. Every K-identity and
+  (K) checked by `scripts/check_A_eq_plan.py` (~2 min). K5 (sign of `℘'(z₁)`) is needed: algebra only gives
+  `℘'(z₁)²`. Estimate 1100–1600 lines.
+**Next.** K-statements with `sorry` (new file), then K1…K15.

@@ -119,6 +119,258 @@ Checked numerically for `p = 3, 7, 11, 19, 23, 31, 43` to `10⁻¹²`
 (`A = i(3 − √3)` for `p = 3`, `A = 14i` for `p = 7`).
 Everything below is algebra on (K).
 
+## 3bis. Plan for `A_eq`
+
+**Goal** (`TwistCentralValue.lean`): for `p` prime, `p % 4 = 3` and `IsLFunction p L`,
+`A p = I * (p(p+1)/4 + (−1)^((p+1)/4) * √p * centralValue p L)`. As `√p · √p = p`, this is
+
+> `A = i (p(p+1)/4 + ε p L(1)/ϖ)`,  `ε = (−1)^{(p+1)/4} = (2/p)`.
+
+Notation. `u = z/ϖ` (in `u` the lattice is `ℤ[i]`), `u₁ = 1/(2+2i) = (1−i)/4`, `z₁ = ϖu₁`;
+`F z := 1/(℘ z − i)`, so `A = Σ_{β ∈ squares} F(βϖ/p)` with `β = a + bi`, `a = β.1.val`, `b = β.2.val`;
+`ψ(β) := ((a² + b²)/p) ∈ {0, ±1}` (Legendre), so `β ∈ squares ⇔ ψ(β) = 1`; `N := #squares`;
+`wᵢⱼ = weight p i j`, `αᵢ = (4i+1)/(4p)`, `βⱼ = (2j+1)/(2p)` as in `TwistContinuation.theta`.
+
+### 3bis.1 What Mathlib has (checked by `grep` in the pinned Mathlib `fc4f59e`)
+
+* **No** Weierstrass `ζ` or `σ`, no quasi-periods, no Legendre relation (nothing in
+  `Analysis/SpecialFunctions/Elliptic/`, which only has `℘`; see 5quater.1).
+* Cotangent: `Complex.cot`, `cot_conj`, `cot_eq_cos_div_sin` (`Analysis/Complex/Trigonometric.lean`);
+  `Complex.cot_pi_eq_exp_ratio`, **`pi_mul_cot_pi_q_exp`** (`π cot πz = πi − 2πi Σ_{n≥0} e^{2πinz}` for
+  `z ∈ ℍ`), `cot_series_rep`, `cot_series_rep'` (Mittag-Leffler), `sin_pi_mul_ne_zero`
+  (`Analysis/SpecialFunctions/Trigonometric/Cotangent.lean`); `UpperHalfPlane.norm_exp_two_pi_I_lt_one`.
+  No `cot_neg`, no `cot` periodicity lemma (immediate from `sin`, `cos`).
+* `EisensteinSeries.G2`, `E2` (Eisenstein summation, `q`-expansion `G2_eq_tsum_cexp`, transformation
+  `D2`; `ModularForms/EisensteinSeries/E2/`): the modular form of Legendre's relation. Not used.
+* `jacobiTheta₂` with `jacobiTheta₂_add_left'` (quasi-periodicity), `jacobiTheta₂'`,
+  `hasDerivAt_jacobiTheta₂_fst`, `jacobiTheta₂_functional_equation`; nothing on its zeros (no
+  product formula), so no `ζ = θ₁'/θ₁`.
+* Hurwitz kernels: **`oddKernel_functional_equation`** (`oddKernel a x = x^{−3/2} sinKernel a (1/x)`),
+  `hasSum_int_oddKernel`, **`hasSum_nat_sinKernel`** (`Σ_{n≥0} 2n sin(2πan) e^{−πn²t}`),
+  **`hasSum_int_evenKernel`** (`Σ_n e^{−π(n+b)²t}`), `evenKernel_functional_equation`
+  (`NumberTheory/LSeries/HurwitzZeta{Odd,Even}.lean`).
+* FE-pairs: **`IsStrongFEPair.Λ_eq`** (`P.Λ = mellin P.f`), `IsStrongFEPair.hasMellin` (every `s`)
+  (`NumberTheory/LSeries/AbstractFuncEq.lean`).
+* Integrals: `integral_gaussian`, `integral_comp_rpow_Ioi`, `integral_comp_mul_deriv_Ioi`,
+  `integral_image_eq_integral_abs_deriv_smul` (`MeasureTheory/Function/JacobianOneDim.lean`),
+  **`integral_tsum_of_summable_integral_norm`** (`MeasureTheory/Integral/DominatedConvergence.lean`).
+  Bessel: only `Complex.besselJ` (`Analysis/SpecialFunctions/Bessel.lean`); **no** `K_ν` and no
+  `∫ t^{−3/2} e^{−B/t − At} dt`.
+* Analysis: `differentiableOn_tsum_of_summable_norm` (`Analysis/Complex/LocallyUniformLimit.lean`),
+  `AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`, `meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt`,
+  `exists_hasDerivAt_eq_slope`; sums: `HasSum.of_nat_of_neg_add_one`, `HasSum.nat_add_neg`,
+  `Summable.even_add_odd` (over `ℕ` only).
+* Characters: `jacobiSym.at_two` (`J(2 | b) = χ₈ b`), `legendreSym.at_two`, `ZMod.sq_add_sq`,
+  `IsPrimitiveRoot.geom_sum_eq_zero`.
+
+In the project: L1 `exists_eq_const_of_periodic` (`EllipticLiouville.lean`); `weierstrassP_conj`,
+`weierstrassP_I_mul`, `weierstrassP_half`, `weierstrassP_varpi_div_one_add_I`,
+`weierstrassP_div_two_add_two_I` (`SquareLattice.lean`); `derivWeierstrassP_sq_squareLattice`,
+`derivWeierstrassP_eq_zero_of_eq` (L7b), `derivWeierstrassP_ne_zero` (L7d), `mul_notMem_lattice`
+(`DivisionRoot.lean`); `meromorphicOrderAt_sub_nonneg`, `meromorphicOrderAt_mul_analytic_nonneg`
+(`WeierstrassQ.lean`); `squares`, `x`, `x_rot`, `rot_mem_squares` (`DivisionValues.lean`); `theta`,
+`weight`, `fePair`, `isStrongFEPair`, `exists_continuation` (`TwistContinuation.lean`).
+
+### 3bis.2 Route
+
+Rejected:
+
+* (a) **Razar / [BSD] (§3.1–3.2).** `ζ`, Legendre's relation, Kronecker's limit formula
+  `L(1, χ) = c⁻¹ Σ χ(α) E₁*(α/c)` by Hecke's trick (a second continuation in `s`, class by class, of
+  `Σ (ū+λ̄)|u+λ|^{−2s}`), the addition formula of `ζ`, and the CRT symmetrisation with quartic
+  characters (R 2.4–2.18). Very large, and Mathlib has no `ζ`.
+* (b) **Ewald / 2D Poisson.** `E₁*(u) = Σ_λ e^{−π|u+λ|²}/(u+λ) − i Σ_{μ≠0} e^{−π|μ|²} e^{2πi Re(μū)}/μ` is
+  absolutely convergent and periodic, but identifying it with an elliptic function needs
+  `∂_ū(E₁* + πū) = 0` (termwise real differentiation plus Poisson for the Gaussian): no `∂̄` calculus
+  in Mathlib. Large.
+* (c) **`ζ = θ₁'/θ₁`** from `jacobiTheta₂`: needs the zeros of `θ₁` (argument principle or triple
+  product), absent.
+* (d) **Integrating `θ_p` termwise** over `(0, ∞)` (or Laplace-transforming `oddKernel` termwise): the
+  resulting double series `Σ (N/p) a/(a² + b²)` converges only conditionally, Fubini fails, and the
+  value depends on the order of summation (this is the linear term `πū` of `E₁*`).
+* (e) **Matching `q`-expansions** of `A` and `L(1)` term by term: the theta kernel is split along the
+  rectangular lattice of `(a, b)`, `A` along `ℤ[i]`, and the imaginary parts of the `ζ`-sums are not
+  canonical.
+
+**Chosen: real parts of a cotangent series.** No `ζ`, no Legendre relation, no limit formula, no
+character sums beyond `ψ`. Three observations:
+
+1. **`A ∈ iℝ`** (K8: `β ↦ −iβ̄` permutes the squares and `F(−iz̄) = −conj F(z)`), and
+   `F = c₁H + C` with `c₁ = (1+i)/(4ϖ) ∈ (1+i)ℝ` (K6). Hence `A = (i/(2ϖ)) · Re(A/c₁)`: only the real
+   parts of `H` and of `C/c₁` matter.
+2. `H(z) = Z(z/ϖ − u₁) − Z(z/ϖ + u₁)`, `Z(u) = Σ_n π cot π(u + ni)` (symmetric sum, K1). `Z` is
+   `1`-periodic and `Z(u + i) = Z(u) − 2πi` (K2), so `H` is `Λ`-periodic and `R := Re Z` is
+   `ℤ[i]`-periodic: the non-canonical part of `ζ` is purely imaginary and drops out. For `y ∉ ℤ`,
+   `R(x, y) = Σ_{m∈ℤ} Σ_{n≥1} 2π sin(2πnx) e^{−2πn|y+m|}` (K3, absolutely convergent; from
+   `pi_mul_cot_pi_q_exp`).
+3. **The `L`-side needs no limit formula.** `(θ_p, θ̂_p)` is a strong FE-pair, so
+   `L(1) = 4πp ∫₀^∞ θ_p` converges absolutely (K10). In each class `(i, j)` apply the functional
+   equation to the **odd** kernel only: its `n = 0` term vanishes, and with
+   `∫₀^∞ t^{−3/2} e^{−B/t−At} dt = √(π/B) e^{−2√(AB)}` (K11) the integral becomes an absolutely
+   convergent double series (K12), which is exactly the expansion of `R` at the points `γ/(4p)` (K13).
+   This is Kronecker's limit formula at `s = 1` for the real part, without the limit.
+
+Then (K) is finite algebra. With `N = (p² − 1)/2` (K14b):
+
+* `Re(A/c₁) = Σ_sq (R(β/p − u₁) − R(β/p + u₁)) + N Re(C/c₁) = 2 Σ_sq R(β/p − u₁) + Nϖ` (K6, K7, `β ↦ −β`);
+* `Σ_sq R(β/p − u₁) = ½ Σ_{β≠0} R(β/p − u₁) + ½ Σ_β ψ(β) R(β/p − u₁) = ½ (p+1)ϖ/2 + ½ · 2pεL(1)`
+  (K9 + K7; K13 + K14);
+* `A = (i/(2ϖ)) Re(A/c₁) = i(p² − 1)/4 + i(p + 1)/4 + iεpL(1)/ϖ = i(p(p+1)/4 + εpL(1)/ϖ)`.
+
+The trivial-character part `i p(p+1)/4` (R 2.18) comes from the distribution relation of `R` (K9) and
+the value `R(u₁) = ϖ/2` (K7), which replaces `L(E, 1) = ϖ/4` and Legendre's relation. The sign
+`℘'(z₁) = +2(1−i)` (K5) fixes the sign of the `L`-term.
+
+Every identity below is checked by `scripts/check_A_eq_plan.py` (mpmath, 30 digits, about 2 minutes):
+K1–K7 at several points, K11–K12 by quadrature, K10 by quadrature for `p = 3, 7`, and K8, K9, K13–K15
+for `p = 3, 7, 11, 19, 23, 43` against `L(1)` computed independently (method 1 of
+`check_twist_central_value.py`), errors `< 10⁻¹³`. K14's weight identity is checked exactly.
+
+### 3bis.3 Lemmas
+
+Files (names tentative): `WeakBSD32a/CotSeries.lean` (K1–K4, K9), `WeakBSD32a/DivisionValueSum.lean`
+(K5–K8), `WeakBSD32a/TwistValue.lean` (K10–K13), end of `TwistCentralValue.lean` (K14–K15).
+
+**K1 (the cotangent series).** *Def.* `cotZ u := π cot(πu) + Σ' n : ℕ, (π cot(π(u + (n+1)i)) + π cot(π(u − (n+1)i)))`.
+*Statement.* (a) for `|Im u| ≤ T` and `n + 1 ≥ T + 1`, the `n`-th term has norm `≤ 4π e^{−2π(n+1−T)}/(1 − e^{−2π})`;
+(b) `cotZ` is analytic at every `u ∉ ℤ[i]`, `Meromorphic cotZ`, and `cotZ u − 1/u` has order `≥ 0` at `0`;
+(c) for **all** `u`: `cotZ (u + 1) = cotZ u`, `cotZ (−u) = −cotZ u`, `cotZ (conj u) = conj (cotZ u)`.
+*Proof.* (a) For `Im w > 0`, `pi_mul_cot_pi_q_exp` gives `π cot πw + πi = −2πi Σ_{k≥1} q^k`, `|q| = e^{−2π Im w}`,
+so `|π cot πw + πi| ≤ 2π|q|/(1 − |q|)`; and `π cot π(u − Ni) − πi = −(π cot π(−u + Ni) + πi)`.
+(b) On the open strip `|Im u| < T` split off the finitely many terms with `n + 1 < T + 1`; the tail is
+holomorphic by `differentiableOn_tsum_of_summable_norm`; each `cot` term is `π cos/sin`, meromorphic, analytic
+off `ℤ − ni` (`Complex.sin_eq_zero_iff`); the principal part at `0` by K4 (`g = π cos(π·)`, `φ = sin(π·)`).
+(c) termwise (`sin`, `cos` of `w + π` and `−w`; `cot_conj`), the pairs `±n` being exchanged. Lean's
+`cot = cos/sin` with `x/0 = 0` gives consistent junk values at the poles, so (c) holds everywhere, which L1
+needs. *Size:* medium–large (the strip bookkeeping in (b)).
+
+**K2 (quasi-period).** *Statement.* `∀ u, cotZ (u + I) = cotZ u − 2π I`.
+*Proof.* `S_N u := Σ_{|n| ≤ N} π cot π(u + ni) → cotZ u` (partial sums of K1's paired series). Reindexing,
+`S_N(u + i) − S_N(u) = π cot π(u + (N+1)i) − π cot π(u − Ni)` (an identity of finite sums, valid for all `u`),
+and by K1(a) the right side tends to `−πi − πi`. *Consequences:* `H` is `Λ`-periodic; `Re ∘ cotZ` is
+`ℤ[i]`-periodic. (This is Legendre's relation in disguise; only "constant with real part `0`" is used.)
+*Size:* small–medium.
+
+**K3 (the real part).** *Def.* `R x y := (cotZ (x + y I)).re` (`x y : ℝ`).
+*Statement.* (a) `R (x + 1) y = R x y`, `R x (y + 1) = R x y`, `R (−x) (−y) = −R x y`, `R x (−y) = R x y`;
+(b) for `y ∉ ℤ`: `HasSum (fun q : ℤ × ℕ ↦ 2π sin(2π(q.2+1)x) e^{−2π(q.2+1)|y + q.1|}) (R x y)`.
+*Proof.* (a) K1c, K2 (`Re(−2πi) = 0`). (b) `Re` of K1's paired sum is the `ℤ`-indexed sum
+`Σ_m Re π cot π(x + (y+m)i)` (`HasSum.of_nat_of_neg_add_one`; absolutely summable by K1a since `y + m ≠ 0`);
+for `Y > 0`, `Re π cot π(x + iY) = Σ_{n≥1} 2π sin(2πnx) e^{−2πnY}` (`pi_mul_cot_pi_q_exp`:
+`Re(−2πi e^{2πin(x+iY)}) = 2π sin(2πnx) e^{−2πnY}`); for `Y < 0` by `cot_conj`; the `ℤ × ℕ` family is
+absolutely summable (`Σ_m Σ_n e^{−2πn|y+m|} < ∞`), so `HasSum.prod_fiberwise`/`HasSum.sigma` apply.
+*Size:* medium.
+
+**K4 (simple poles).** *Statement.* `g φ` analytic at `z₀`, `φ z₀ = 0`, `deriv φ z₀ ≠ 0` ⇒
+`0 ≤ meromorphicOrderAt (fun z ↦ g z / φ z − g z₀ / deriv φ z₀ / (z − z₀)) z₀`.
+*Proof.* `φ = (z − z₀) φ₁` near `z₀`, `φ₁` analytic with `φ₁ z₀ = deriv φ z₀ ≠ 0` (order `1`:
+`AnalyticAt.analyticOrderAt_eq_natCast` / `exists_eventuallyEq_pow_smul_nonzero_iff`); then
+`g/φ − c/(z − z₀) = (g − cφ₁)/((z − z₀)φ₁)` and `g − cφ₁` vanishes at `z₀`. Used for `π cot π·` at `0`
+(residue `1`) and for `F = 1/(℘ − i)` at `±z₁` (residue `±1/℘'(z₁)`). *Size:* small–medium.
+
+**K5 (sign of `℘'(z₁)`).** *Statement.* `℘'(ϖ/(2+2i)) = 2(1 − i)`.
+*Proof.* `℘'(z₁)² = 4i³ − 4i = −8i` (`derivWeierstrassP_sq_squareLattice`, `weierstrassP_div_two_add_two_I`),
+so `℘'(z₁) = 2σ(1 − i)`, `σ = ±1`. Put `h(s) := −i ℘((1−i)ϖs)` for real `s`. It is real
+(`conj((1−i)s) = i(1−i)s`, `weierstrassP_conj`, `weierstrassP_I_mul`), `h'(s) = −(1+i)ϖ ℘'((1−i)ϖs)` is
+continuous and never `0` on `(0, 1/2)` (`derivWeierstrassP_ne_zero`: `(1−i)ϖs, 2(1−i)ϖs ∉ Λ`),
+`h(1/4) = 1`, `h(1/2) = 0` (`weierstrassP_varpi_div_one_add_I`, `ϖ/(1+i) = (1−i)ϖ/2`). The mean value
+theorem (`exists_hasDerivAt_eq_slope`) gives `h' < 0` somewhere in `(1/4, 1/2)`, the intermediate value
+theorem then `h'(1/4) < 0`, and `h'(1/4) = −(1+i)ϖ · 2σ(1−i) = −4σϖ`. So `σ = 1`. *Size:* medium.
+**Necessary:** algebraic identities only give `℘'(z₁)²`, and `σ` is the sign of the `L`-term in (K).
+
+**K6 (`F` through `cotZ`).** *Statement.* With `c₁ = (1+i)/(4ϖ)` and `H z := cotZ(z/ϖ − u₁) − cotZ(z/ϖ + u₁)`:
+`∃ C, ∀ z, z ∉ Λ → z − z₁ ∉ Λ → z + z₁ ∉ Λ → F z = c₁ H z + C`.
+*Proof.* L1 (`exists_eq_const_of_periodic squareLattice`) for `G := F − c₁H`. Meromorphic:
+`meromorphic_weierstrassP`, K1b. Periodic (everywhere): `weierstrassP_add_coe`, K1c, K2. Orders `≥ 0`:
+`℘ z = i` only on `±z₁ + Λ` (if `z, z ± z₁ ∉ Λ`, `derivWeierstrassP_eq_zero_of_eq` would give `℘'(z₁) = 0`,
+contradicting K5), and `H` has poles only there; so `G` is analytic off `Λ ∪ (±z₁ + Λ)`. By periodicity
+(`meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt`) it remains to check `0`, `z₁`, `−z₁`. At `0`:
+`F` has order `2` (`order_weierstrassP`, inverse), `H` is analytic. At `±z₁`: K4 for `F` (`φ = ℘ − i`,
+`℘'(±z₁) = ±2(1−i)` by K5 and `derivWeierstrassP_neg`) and for `H` (residue `±ϖ` in `z`); the residues
+`±1/℘'(z₁) = ±c₁ϖ` agree; conclude with `meromorphicOrderAt_sub_nonneg`. *Size:* medium. *Reuses* L1,
+L7b, the order lemmas of `WeierstrassQ.lean`.
+
+**K7 (constants).** *Statement.* For the `C` of K6: `Re(C/c₁) = ϖ` and `R (1/4) (−1/4) = ϖ/2` (`= Re cotZ u₁`).
+*Proof.* `F(ϖ/2) = 1/(1 − i) = (1+i)/2` (`weierstrassP_half`); `℘(z₁ + ϖ/2) = −i`
+(`z₁ + ϖ/2 − ϖ = −iz₁`, `weierstrassP_I_mul`, `weierstrassP_neg`), so `F(z₁ + ϖ/2) = i/2`. By K3a,
+`Re H(z₁ + ϖ/2) = R(1/2, 0) − R(1, −1/2) = 0` (`R(1/2, 0) = R(−1/2, 0) = −R(1/2, 0)`, same for `R(0, 1/2)`)
+and `Re H(ϖ/2) = R(1/4, 1/4) − R(3/4, −1/4) = 2R(1/4, −1/4)`. Divide K6 by `c₁`, take real parts:
+`Re(i/(2c₁)) = ϖ` gives `Re(C/c₁) = ϖ`; `Re((1+i)/(2c₁)) = 2ϖ` gives `R(1/4, −1/4) = ϖ/2`. *Size:* small.
+
+**K8 (`A` is purely imaginary).** *Statement.* `conj (A p) = −A p`.
+*Proof.* `σ(a, b) := (−b, −a)` is an involution of `squares p` (norm unchanged) and `x p (σβ) = −conj (x p β)`
+(as in `x_rot`: `(−b).val + (−a).val i ≡ −i · conj(a + bi)` modulo `p`; `weierstrassP_add_coe`,
+`weierstrassP_I_mul`, `weierstrassP_conj`); so `conj(1/(x_β − i)) = −1/(x_{σβ} − i)`; `Finset.sum_nbij'`.
+*Size:* small. *Reuses* `DivisionValues.lean`.
+
+**K9 (distribution relation).** *Statement.* For `x y : ℝ` with `p y ∉ ℤ`:
+`Σ_{a, b < p} R(x + a/p, y + b/p) = p · R(px, py)`. *Corollary:*
+`Σ_{β ≠ 0} R(a/p − 1/4, b/p + 1/4) = (p + 1) ϖ/2` (take `(x, y) = (−1/4, 1/4)`: `(−p/4, p/4) ≡ (1/4, −1/4)`
+mod `ℤ²` as `p ≡ 3 (mod 4)`; remove `β = 0` with K3a and K7).
+*Proof.* K3b at each point (all `y + b/p ∉ ℤ`), swap the finite sum and the series;
+`Σ_{a<p} sin(2πn(x + a/p)) = p · [p ∣ n] · sin(2πnx)` (imaginary part of `IsPrimitiveRoot.geom_sum_eq_zero`);
+`(b, m) ↦ b + pm` is a bijection `range p × ℤ ≃ ℤ`; reindex `n = pn'`. *Size:* medium.
+
+**K10 (`L(1)` as a Mellin integral).** *Statement.* `IsLFunction p L → L 1 = 4πp ∫ t in Ioi 0, theta p t`.
+*Proof.* Expose the witness of `exists_continuation` (`L₀ s = 2p (2π)^s Λ(s) Γ(s)⁻¹`; new lemma in
+`TwistContinuation.lean`). `L = L₀` by the identity theorem (`AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq`
+on `univ`: both entire, equal on the open set `3/2 < re s`). `Λ = mellin θ_p` (`IsStrongFEPair.Λ_eq`),
+`Γ(1) = 1`, `t^{1−1} = 1`. *Size:* small. *Reuses* `TwistContinuation.lean`.
+
+**K11 (Bessel `K_{1/2}`).** *Statement.* `0 < A → 0 < B →`
+`∫ t in Ioi 0, t^(−3/2) * exp(−B/t − A t) = √(π/B) * exp(−2√(AB))`, and the integrand is integrable.
+*Proof.* Scale `t = √(B/A) s` to `c = √(AB)`: `I(c) = ∫ s^{−3/2} e^{−c(s + 1/s)} ds`. The substitution
+`s ↦ 1/s` (`integral_comp_rpow_Ioi`, `p = −1`) gives `I = ∫ s^{−1/2} e^{−c(s+1/s)} ds`; average, and
+substitute `v = √s − 1/√s` (increasing `C¹` bijection `(0, ∞) → ℝ`, `dv = ½(s^{−1/2} + s^{−3/2}) ds`,
+`s + 1/s = v² + 2`; `integral_image_eq_integral_abs_deriv_smul`); `integral_gaussian`. *Size:* medium.
+**Not in Mathlib.**
+
+**K12 (the mixed integral).** *Statement.* `a b : ℝ`, `b ∉ ℤ`, `0 < X`, `0 < Y`, `ρ = √(Y/X)`:
+`∫ t in Ioi 0, oddKernel a (X t) * evenKernel b (Y t) = (2/X) Σ_{(n, m) : ℕ × ℤ} sin(2π(n+1)a) e^{−2π(n+1)|m+b|ρ}`
+(integrand integrable, family summable).
+*Proof.* `oddKernel_functional_equation`, `hasSum_nat_sinKernel`, `hasSum_int_evenKernel`: the integrand
+is `Σ_{n,m} F_{nm}(t)` with `F_{nm}(t) = 2n sin(2πna) (Xt)^{−3/2} e^{−πn²/(Xt)} e^{−π(m+b)²Yt}`. By K11
+`∫ ‖F_{nm}‖ = (2/X)|sin(2πna)| e^{−2πn|m+b|ρ}`, summable over `ℕ × ℤ`
+(`Σ_m e^{−cn|m+b|} ≤ 2e^{−cnδ}/(1 − e^{−cn})`, `δ = dist(b, ℤ) > 0`); `integral_tsum_of_summable_integral_norm`.
+The `n = 0` term of `sinKernel` vanishes: this is why nothing converges conditionally. *Size:* medium.
+
+**K13 (`L(1)` through `R`).** *Statement.* `IsLFunction p L →`
+`L 1 = (1/(4p)) Σ_{i, j < p} wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))`.
+*Proof.* K10; `theta` is a finite sum (`integral_finset_sum`, integrability from K12); K12 with `X = 16p²`,
+`Y = 4p²`, `ρ = 1/2`, `βⱼ ∉ ℤ` (`2j+1` odd); split `m` into even and odd (`|m + βⱼ|/2 = |m' + βⱼ/2|` or
+`|m' + (βⱼ+1)/2|`, both `∉ ℤ`) and compare with K3b; `4πp · (2/(16p²)) · (1/(2π)) = 1/(4p)`. *Size:* small–medium.
+
+**K14 (character bookkeeping).** *Statement.* (a)
+`Σ_{i,j<p} wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2)) = 2ε Σ_{β ∈ (ZMod p)²} ψ(β) R(a/p − 1/4, b/p + 1/4)`;
+(b) `#squares p = (p² − 1)/2` and `Σ_β ψ(β) = 0`.
+*Proof.* (a) The two points of `(i, j)` are `γ/(4p)` with `γ = (4i+1) + bi`, `b ∈ {2j+1, 2j+1+2p}`; for
+`j < p` these `b` run over the odd residues mod `4p`. The weight `((a² + b²)/2 / p)` only depends on
+`(a, b)` mod `p`; on `b ≡ 1 (mod 4)` use `R(x, −y) = R(x, y)` and `b ↦ 4p − b` to get `2 Σ_{b ≡ 3 (mod 4)}`.
+Then `(a, b) = (4β₁ − p, 4β₂ + p)` mod `4p` is a bijection from `(ZMod p)²` (`R` is `1`-periodic), and its
+weight is `((8(β₁² + β₂²) + p(…))/p) = (2/p) ψ(β) = εψ(β)` (`jacobiSym.at_two`; `χ₈ p = (−1)^{(p+1)/4}` for
+`p ≡ 3 (mod 4)`). (b) Some `g` has `ψ(g) = −1` (`ZMod.sq_add_sq` with a non-residue); multiplication by `g`
+in `ℤ[i]/p` maps squares onto non-squares (norm multiplicative); `#((ZMod p)² ∖ 0) = p² − 1`.
+*Size:* medium (index juggling between `Finset.range p`, `ZMod p` and residues mod `4p`).
+
+**K15 (assembly).** *Statement:* `A_eq`.
+*Proof.* For `β ∈ squares`, `z = βϖ/p` has `z ∉ Λ` (`mul_notMem_lattice`) and `z ± z₁ ∉ Λ`
+(`4β ∓ p(1−i) ∉ 4pℤ[i]`, `p` odd); K6 gives `A = c₁ Σ_sq H(βϖ/p) + N C`. `Re H(βϖ/p) = R(β/p − u₁) − R(β/p + u₁)`,
+and `β ↦ −β` (squares stable, `R` odd and periodic) gives `Σ_sq Re H = 2 Σ_sq R(β/p − u₁)`. K8 and
+`c₁ ∈ (1+i)ℝ` give `A = (i/(2ϖ)) Re(A/c₁)`. Write `[ψ = 1] = (1 + ψ)/2` on `β ≠ 0`: K9 (with K7) for the first
+half, K13 + K14a (`Σ_β ψ(β) R(β/p − u₁) = 2pεL(1)`) for the second, K7 for `Re(C/c₁)`, K14b for `N`. Conclude
+with `field_simp`/`ring` and `√p · √p = p`. *Size:* small–medium.
+
+**Summary.** 15 lemmas, rough total 1100–1600 lines. Medium–large: K1; medium: K3, K5, K6, K9, K11, K12, K14;
+small–medium: K2, K4, K13, K15; small: K7, K8, K10. Hardest: K1 (holomorphy of the series on strips) and
+K14 (index bookkeeping). Reused: L1 (K6), L7b and L7d (K5, K6), the `℘` values and symmetries of
+`SquareLattice.lean`, `x_rot`-style arguments (K8), `theta`/`fePair`/`exists_continuation` (K10, K13).
+Not needed: `ζ`, `σ`, Legendre's relation, the addition formula of `ζ`, quartic characters, Hecke's
+continuation in `s` past the FE-pair, (Q). UNVERIFIED: the Lean sizes; the exact Mathlib names
+`AnalyticAt.analyticOrderAt_eq_natCast`, `HasSum.prod_fiberwise`/`HasSum.sigma` (used as placeholders for
+"factor out `z − z₀`" and "sum a `ℤ × ℕ` family by fibres"); that `differentiableOn_tsum_of_summable_norm`
+applies directly to the tail on a strip (it should). All mathematical statements are checked
+numerically; none depends on an unchecked source.
+
 ## 4. `S_p` is a rational integer (reconstruction of [BSD §4])
 
 **4.1 Galois action.** Let `K = ℚ(i, E[p])`. The endomorphisms `[α]` are defined over `ℚ(i)`,
