@@ -117,9 +117,84 @@ theorem isIntegral_A_sq_div_two (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
 
 /-! ### Integrality and parity -/
 
+/-- A rational `q` with `p q² ∈ ℤ`, `p` prime, is an integer (its denominator `d` has `d² ∣ p`). -/
+theorem exists_int_of_mul_sq {p : ℕ} (hp : p.Prime) {q : ℚ} {z : ℤ} (h : (p : ℚ) * q ^ 2 = z) :
+    ∃ n : ℤ, q = n := by
+  refine ⟨q.num, ((Rat.den_eq_one_iff q).1 ?_).symm⟩
+  have hd : (q.den : ℚ) ≠ 0 := by positivity
+  have h1 : (p : ℤ) * q.num ^ 2 = z * q.den ^ 2 := by
+    have : (p : ℚ) * q.num ^ 2 = z * q.den ^ 2 := by
+      rw [← Rat.mul_den_eq_num, mul_pow, ← mul_assoc, h]
+    exact_mod_cast this
+  have h2 : q.den ^ 2 ∣ p * q.num.natAbs ^ 2 :=
+    ⟨z.natAbs, by simpa [Int.natAbs_mul, Int.natAbs_pow, mul_comm] using congrArg Int.natAbs h1⟩
+  have h3 : q.den ^ 2 ∣ p := (Nat.Coprime.pow 2 2 q.reduced.symm).dvd_of_dvd_mul_right h2
+  rcases hp.eq_one_or_self_of_dvd _ ((dvd_pow_self _ two_ne_zero).trans h3) with h4 | h4
+  · exact h4
+  · rw [h4] at h3
+    have := Nat.le_of_dvd hp.pos h3
+    nlinarith [hp.two_le]
+
 theorem exists_int_eq_centralValue_and_modEq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3)
     {L : ℂ → ℂ} (hL : IsLFunction p L) :
     ∃ n : ℤ, centralValue p L = n ∧ n ≡ ((p + 1) / 4 : ℕ) [ZMOD 2] := by
-  sorry
+  have hpp : p.Prime := Fact.out
+  obtain ⟨q, hq⟩ := centralValue_rat p hp hL
+  have hK := A_eq p hp hL
+  set k := (p + 1) / 4 with hk
+  have hk4 : p + 1 = 4 * k := by omega
+  -- `m = p(p+1)/4 = pk`
+  have hm : (p : ℂ) * (p + 1) / 4 = ((p * k : ℕ) : ℂ) := by
+    have : (p : ℂ) + 1 = ((4 * k : ℕ) : ℂ) := by rw [← hk4]; push_cast; ring
+    rw [this]; push_cast; ring
+  rw [hm, hq] at hK
+  have hε : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
+  have hsq : ((Real.sqrt p : ℝ) : ℂ) ^ 2 = p := by
+    rw [← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _)]; simp
+  -- (K) gives `A²/2 - i m A = (m² - p q²)/2`
+  have key : A p ^ 2 / 2 - I * ((p * k : ℕ) : ℂ) * A p =
+      (((((p * k : ℕ) : ℚ) ^ 2 - p * q ^ 2) / 2 : ℚ) : ℂ) := by
+    rw [hK]
+    push_cast
+    linear_combination
+      (((p * k : ℂ) + (-1) ^ k * (Real.sqrt p : ℂ) * q) ^ 2 / 2 -
+          (p * k : ℂ) * ((p * k : ℂ) + (-1) ^ k * (Real.sqrt p : ℂ) * q)) * I_sq -
+        ((q : ℂ) ^ 2 / 2 * ((-1) ^ k) ^ 2) * hsq - ((q : ℂ) ^ 2 / 2 * p) * hε
+  -- the left side is an algebraic integer
+  have hA2 := isIntegral_A_sq_div_two p hp
+  have two_int : IsIntegral ℤ (2 : ℂ) := by
+    simpa using isIntegral_algebraMap (R := ℤ) (A := ℂ) (x := 2)
+  have m_int : IsIntegral ℤ ((p * k : ℕ) : ℂ) := by
+    simpa using isIntegral_algebraMap (R := ℤ) (A := ℂ) (x := ((p * k : ℕ) : ℤ))
+  have hA : IsIntegral ℤ (A p) := by
+    refine IsIntegral.of_pow (n := 2) two_pos ?_
+    have : A p ^ 2 = 2 * (A p ^ 2 / 2) := by ring
+    rw [this]
+    exact two_int.mul hA2
+  have hint : IsIntegral ℤ ((((((p * k : ℕ) : ℚ) ^ 2 - p * q ^ 2) / 2 : ℚ) : ℂ)) := by
+    rw [← key]
+    exact hA2.sub (((isIntegral_I ℤ).mul m_int).mul hA)
+  -- so `(m² - p q²)/2` is an integer `N`
+  have hint' : IsIntegral ℤ ((((p * k : ℕ) : ℚ) ^ 2 - p * q ^ 2) / 2) :=
+    (isIntegral_algebraMap_iff (A := ℚ) (B := ℂ)).1 hint
+  obtain ⟨N, hN⟩ := IsIntegrallyClosed.isIntegral_iff.1 hint'
+  simp only [algebraMap_int_eq, eq_intCast] at hN
+  -- `p q² ∈ ℤ`, so `q ∈ ℤ`
+  obtain ⟨n, rfl⟩ := exists_int_of_mul_sq hpp (q := q) (z := ((p * k : ℕ) : ℤ) ^ 2 - 2 * N) (by
+    push_cast at hN ⊢; linarith)
+  refine ⟨n, hq, ?_⟩
+  -- parity: `m² - p n² = 2N` with `m = pk`, `p` odd
+  have hZ : ((p : ℤ) * k) ^ 2 - p * n ^ 2 = 2 * N := by
+    have : ((((p : ℤ) * k) ^ 2 - p * n ^ 2 : ℤ) : ℚ) = ((2 * N : ℤ) : ℚ) := by
+      push_cast; push_cast at hN; linarith
+    exact_mod_cast this
+  have hev : Even (((p : ℤ) * k) ^ 2 - p * n ^ 2) := ⟨N, by omega⟩
+  have hpodd : ¬ Even (p : ℤ) := by
+    rw [Int.not_even_iff_odd, Int.odd_iff]; omega
+  simp only [Int.even_sub, Int.even_pow, Int.even_mul, hpodd, false_or, ne_eq,
+    OfNat.ofNat_ne_zero, not_false_eq_true, and_true] at hev
+  rw [Int.even_iff, Int.even_iff] at hev
+  unfold Int.ModEq
+  omega
 
 end WeakBSD32a.TwistCentralValue
