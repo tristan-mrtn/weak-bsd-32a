@@ -78,3 +78,16 @@ identity (K).
   `p ≤ 200`, `A` computed from division values is `i(p(p+1)/4 − S_p√p)` and `v(A) = 1/2`. All pass.
   The value quoted for `p = 3` in the note was `i(3 + √3)`; it is `i(3 − √3)` (fixed).
 **Next.** Paper proof of the 2-adic estimate (§5.3), separating checked and unchecked steps.
+
+## 2026-12-10 (orchestration, step 2)
+
+* **Paper proof of the 2-adic estimate** (`docs/twist-central-value.md` §5ter, all steps verified).
+  With `s² = 1 − 2i`, `r = 1/s`, `x = μX + r` (`μ = −2i/s`) the curve gets a model over `ℤ[i]`; the
+  division polynomial transforms by weight (Lemma T), so `X_β` is integral and `v(x_β − r) ≥ 1`.
+  Then `x_β² + 1 = κ(1 + ε_β)`, `κ = r² + 1`, `v(κ) = 3/2`, `v(ε_β) ≥ 1/2`; grouping squares in
+  `μ₄`-orbits gives `A = (1+3i)(N + η)`, `N = (p²−1)/8`, `v(η) ≥ 1/2`. So `v(A) = 1/2` for
+  `p ≡ 3 (mod 8)`. Razar's model quoted in §5.1 was wrong; the proof does not use it.
+  Checked by `scripts/check_A_2adic_proof.py` (Newton polygons, no L-value; added to CI).
+* **Not in Mathlib:** the uniformisation `ℂ/Λ ≅ E(ℂ)` and `[n]P = O ⇒ ψ_n(x(P)) = 0`; both are also
+  needed for "`A` algebraic".
+**Next.** Rewrite `centralValue_rat` and `isIntegral_A_sq_div_two` as "A algebraic" and "v₂(A) > 0".

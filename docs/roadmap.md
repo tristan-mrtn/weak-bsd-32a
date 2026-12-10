@@ -82,9 +82,11 @@ proved (none may be removed by weakening a statement, adding an axiom or silenci
 
 ## Known risks
 
-* `docs/twist-central-value.md` §4: the integrality argument is a reconstruction of
-  [Birch–Swinnerton-Dyer, §4], which was not available when the note was written. It must be
-  checked against the source before `isIntegral_A_sq_div_two` is proved.
+* The 2-adic estimate (Razar R 4.11, 4.16) now has a complete paper proof in
+  `docs/twist-central-value.md` §5ter (`v(A − (1+3i)N) ≥ 1`, so `v(A) = 1/2` for `p ≡ 3 (mod 8)`),
+  checked by `scripts/check_A_2adic_proof.py`. It uses two facts absent from Mathlib: the
+  uniformisation `ℂ/Λ ≅ E(ℂ)` and `[n]P = O ⇒ ψ_n(x(P)) = 0`. §4 (integrality at odd primes) is no
+  longer needed (§5bis).
 * Stoll's `EllipticCurves` is not usable without upgrading the toolchain; it is not needed now that
   `finite_point` is proved.
 
