@@ -1,18 +1,55 @@
 # weak-bsd-32a
 
 Lean 4 formalization, in progress, of the weak Birch–Swinnerton-Dyer statement for an infinite
-family of elliptic curves: for every prime `p ≡ 3 (mod 8)`, the curve `y² = x³ − p²x` (a twist
-of LMFDB 32.a3) has `L(E_p, 1) ≠ 0` and finitely many rational points.
+family of elliptic curves. For every prime `p ≡ 3 (mod 8)`, the curve `E_p : y² = x³ − p²x`
+(a quadratic twist of LMFDB 32.a3) satisfies
 
-* `docs/roadmap.md`: the plan and the state of the art.
-* `docs/twist-central-value.md`: the paper proof that `√p · L(E_p, 1) / ϖ` is an integer
-  `≡ (p+1)/4 (mod 2)` (after Razar 1974 and Birch–Swinnerton-Dyer 1965).
-* `scripts/`: numerical checks (`python3 scripts/check_twist_central_value.py`).
-* `WeakBSD32a/`: Lean sources (Lean `v4.36.0`, Mathlib `fc4f59e`). Statements are written
-  first with `sorry`, then proved. No new axioms.
+* `L(E_p, 1) ≠ 0`, and
+* `E_p(ℚ)` is finite,
 
-**State**: `lake build` has no warning other than the 6 remaining `sorry`: 3 in
-`LSeriesBridge.lean` (local factors) and 3 in `TwistCentralValue.lean` (identity (K), rationality,
-integrality). Proved: `finite_point`, the continuation, Gauss and Hecke, the square lattice.
+and there are infinitely many such primes. The frozen main statement is written out in full in
+`Verify.lean`; its proof is `InfiniteFamily.infinite_setOf_weakBSDRankZero`.
 
-Build: `lake build`.
+## Status
+
+**Not finished: 6 `sorry` remain.** The main theorem still depends on `sorryAx`.
+
+| Piece | State | Lean | Notes |
+|---|---|---|---|
+| `E_p(ℚ)` finite | proved | `Descent.lean` | `docs/descent.md` |
+| infinitely many `p ≡ 3 (mod 8)` | proved | `InfiniteFamily.lean` | Dirichlet's theorem from Mathlib |
+| continuation of `L(E_p, s)` | proved | `TwistContinuation.lean` | `docs/continuation.md` |
+| Hecke relations, Gauss point count | proved | `Hecke.lean`, `Gauss.lean` | `docs/hecke-gauss.md` |
+| `℘` of the square lattice | proved | `SquareLattice.lean` | `docs/twist-central-value.md` §1 |
+| Mathlib's `LFunction` is the twisted series | 3 `sorry` | `LSeriesBridge.lean` | `docs/lseries-bridge.md` |
+| central value: identity (K), rationality, integrality | 3 `sorry` | `TwistCentralValue.lean` | `docs/twist-central-value.md` |
+
+`lake build` reports no warning except these 6 `sorry`. The list of what is left is in
+`docs/roadmap.md`; the history is in `journal.md`.
+
+## Layout
+
+* `WeakBSD32a/`: the Lean sources.
+* `Verify.lean`: finished theorems and the frozen main statement. CI fails if one of them uses
+  `sorry` or an axiom other than `propext`, `Classical.choice`, `Quot.sound`.
+* `InProgress.lean`: theorems not finished yet. Reported by CI, not checked.
+* `docs/`: the paper proofs, one note per Lean file.
+* `scripts/`: numerical checks of the formulas and the CI helpers.
+* `.github/workflows/verification.yml`: CI (build, axioms, statement, kernel replay, numerics).
+
+## Build
+
+Lean `v4.36.0`, Mathlib pinned in `lake-manifest.json`.
+
+```bash
+lake exe cache get
+lake build
+bash scripts/check_axioms.sh
+python3 scripts/check_kernels.py
+```
+
+## Rules
+
+* No new axioms, and no `sorry` in a finished theorem.
+* A statement is never weakened to remove a `sorry`.
+* The main statement in `Verify.lean` must not change.
