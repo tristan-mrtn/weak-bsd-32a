@@ -10,7 +10,7 @@ below is a reconstruction and must be checked against [BSD §4]).
 
 Let `E : y² = x³ − x` (LMFDB 32.a3) and, for a prime `p ≡ 3 (mod 4)`,
 `E_p : y² = x³ − p²x` (the quadratic twist of `E` by `ℚ(√p)`).
-Let `ϖ = Γ(1/4)² / (2√(2π)) = 2.62205755…` (the lemniscate constant).
+Let `ϖ = Γ(1/4)² / (2√(2π)) = 2.62205755…` (the lemniscate constant). In Lean, `ϖ` is *defined* by `ϖ⁴ = 15 G₄(ℤ[i])` (so that `g₂ = 4`), with `G₄(ℤ[i]) > 0` read off the `q`-expansion at `τ = i`; the Γ formula is a numerically checked remark and is never used.
 
 > **Theorem.** `S_p := √p · L(E_p, 1) / ϖ` is a rational integer, and `S_p ≡ (p+1)/4 (mod 2)`.
 
