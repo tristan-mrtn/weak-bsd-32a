@@ -178,5 +178,8 @@ identity (K).
   `derivWeierstrassP_eq_zero_of_eq`). `conj A = −A` via `(a,b) ↦ (−b,−a)` (`neg_swap_mem_squares` added
   to `DivisionValues.lean`). **State.** 13 `sorry`. **Next.** K6, K7.
 * **K6, K7, `sum_R_ne_zero` proved**: `DivisionValueSum.lean` is sorry-free (`G := 1/(℘−i) − c₁H` by L1, poles
-  at `±z₁` by K4 + K5; constants from `ϖ/2` and `z₁ + ϖ/2`). **State.** 8 `sorry` (`TwistValue`, K15).
+  at `±z₁` by K4 + K5; constants from `ϖ/2` and `z₁ + ϖ/2`). **State.** 9 `sorry` (`TwistValue`, K15).
   **Next.** K10–K14 (`TwistValue.lean`).
+* **K10, K11 proved**: `eq_continuation` (added to `TwistContinuation.lean`: an entire `L` equal to the
+  Dirichlet series on `Re s > 3/2` is `2p(2π)^s Λ(s)/Γ(s)`), so `L(1) = 4πp ∫ θ_p`; the `K_{1/2}` integral by
+  `u = √A x − √B/x`, the symmetry `x ↦ √(B/A)/x` and `t = x²`. **State.** 7 `sorry`. **Next.** K12.

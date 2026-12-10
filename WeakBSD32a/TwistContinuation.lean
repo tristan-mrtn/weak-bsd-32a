@@ -547,4 +547,32 @@ theorem exists_continuation (hp : p.Prime) (h4 : p % 4 = 3) :
     rw [hΛ, mellin_theta p hp h4 hs, cpow_neg]
     field_simp
 
+/-- Any entire function agreeing with the Dirichlet series on `3/2 < re s` is
+`2p (2π)^s Λ(s) Γ(s)⁻¹`. -/
+theorem eq_continuation (hp : p.Prime) (h4 : p % 4 = 3) {L : ℂ → ℂ} (hL : Differentiable ℂ L)
+    (hLs : ∀ s : ℂ, 3 / 2 < s.re →
+      L s = LSeries (fun n => ((jacobiSym p n * coeff n : ℤ) : ℂ)) s) (s : ℂ) :
+    L s = 2 * p * (2 * Real.pi) ^ s * (fePair hp.ne_zero).Λ s * (Gamma s)⁻¹ := by
+  have hp0 := hp.ne_zero
+  have h2π : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast (by positivity : (2 * Real.pi) ≠ 0)
+  have hD : Differentiable ℂ (fun s : ℂ => 2 * p * (2 * Real.pi) ^ s * (fePair hp0).Λ s *
+      (Gamma s)⁻¹) := by
+    refine ((differentiable_const _).mul ?_).mul (isStrongFEPair hp0).differentiable_Λ |>.mul
+      differentiable_one_div_Gamma
+    exact fun s => (differentiableAt_id.const_cpow (Or.inl h2π))
+  have hev : L =ᶠ[nhds (2 : ℂ)] (fun s : ℂ => 2 * p * (2 * Real.pi) ^ s * (fePair hp0).Λ s *
+      (Gamma s)⁻¹) := by
+    have hopen : IsOpen {s : ℂ | 3 / 2 < s.re} := isOpen_lt continuous_const Complex.continuous_re
+    filter_upwards [hopen.mem_nhds (show (3 / 2 : ℝ) < (2 : ℂ).re by norm_num)] with s hs
+    have hs' : 3 / 2 < s.re := hs
+    have hΓ : Gamma s ≠ 0 := Gamma_ne_zero_of_re_pos (by linarith)
+    have hΛ : (fePair hp0).Λ s = mellin (fun t => (theta p t : ℂ)) s :=
+      congr_fun (isStrongFEPair hp0).Λ_eq s
+    have hp' : (p : ℂ) ≠ 0 := by exact_mod_cast hp0
+    rw [hLs s hs', hΛ, mellin_theta p hp h4 hs', cpow_neg]
+    field_simp
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
+    (fun z _ => hL.analyticAt z) (fun z _ => hD.analyticAt z) isPreconnected_univ
+    (Set.mem_univ _) hev (Set.mem_univ s)
+
 end WeakBSD32a.TwistContinuation
