@@ -124,8 +124,8 @@ no Kronecker limit formula; every identity checked by `scripts/check_A_eq_plan.p
 | K3 | `R` is `ℤ²`-periodic, odd, even in `y`; for `y ∉ ℤ`, `R(x, y) = Σ_{m∈ℤ} Σ_{n≥1} 2π sin(2πnx) e^{−2πn|y+m|}` | medium | done (`CotSeries.lean`) |
 | K4 | simple poles: `g/φ − g(z₀)/(φ'(z₀)(z − z₀))` has order `≥ 0` at a simple zero `z₀` of `φ` | small–medium | done (`CotSeries.lean`) |
 | K5 | `℘'(z₁) = 2(1−i)` (sign: `h(s) = −i℘((1−i)ϖs)` is real, `h(1/4) = 1`, `h(1/2) = 0`, `h' ≠ 0` on `(0, 1/2)`; MVT + IVT; uses L7d) | medium | done (`DivisionValueSum.lean`) |
-| K6 | `F = c₁(cotZ(z/ϖ − u₁) − cotZ(z/ϖ + u₁)) + C` off `Λ ∪ (±z₁ + Λ)`, `c₁ = (1+i)/(4ϖ)` (L1 = T4a; `℘ = i` only on `±z₁ + Λ` by L7b + K5; K4 at `±z₁`) | medium | todo |
-| K7 | `Re(C/c₁) = ϖ`, `R(1/4, −1/4) = ϖ/2` (from `F(ϖ/2) = (1+i)/2`, `F(z₁ + ϖ/2) = i/2`, K3 symmetries) | small | todo |
+| K6 | `F = c₁(cotZ(z/ϖ − u₁) − cotZ(z/ϖ + u₁)) + C` off `Λ ∪ (±z₁ + Λ)`, `c₁ = (1+i)/(4ϖ)` (L1 = T4a; `℘ = i` only on `±z₁ + Λ` by L7b + K5; K4 at `±z₁`) | medium | done (`DivisionValueSum.lean`) |
+| K7 | `Re(C/c₁) = ϖ`, `R(1/4, −1/4) = ϖ/2` (from `F(ϖ/2) = (1+i)/2`, `F(z₁ + ϖ/2) = i/2`, K3 symmetries) | small | done (`DivisionValueSum.lean`) |
 | K8 | `conj A = −A` (`(a, b) ↦ (−b, −a)` on squares, `x ↦ −conj x`; as `x_rot`) | small | done (`DivisionValueSum.lean`) |
 | K9 | distribution: `Σ_{a,b<p} R(x + a/p, y + b/p) = p R(px, py)`; so `Σ_{β≠0} R(β/p − u₁) = (p+1)ϖ/2` | medium | done (`CotSeries.lean`) |
 | K10 | `IsLFunction p L → L 1 = 4πp ∫₀^∞ θ_p` (identity theorem, `IsStrongFEPair.Λ_eq`; expose the witness of `exists_continuation`) | small | todo |

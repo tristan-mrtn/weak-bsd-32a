@@ -177,3 +177,6 @@ identity (K).
   sign `h(s) = −i℘((1−i)ϖs)` exceeds `1` after `1/4`, IVT gives a second preimage of `i`, then
   `derivWeierstrassP_eq_zero_of_eq`). `conj A = −A` via `(a,b) ↦ (−b,−a)` (`neg_swap_mem_squares` added
   to `DivisionValues.lean`). **State.** 13 `sorry`. **Next.** K6, K7.
+* **K6, K7, `sum_R_ne_zero` proved**: `DivisionValueSum.lean` is sorry-free (`G := 1/(℘−i) − c₁H` by L1, poles
+  at `±z₁` by K4 + K5; constants from `ϖ/2` and `z₁ + ϖ/2`). **State.** 8 `sorry` (`TwistValue`, K15).
+  **Next.** K10–K14 (`TwistValue.lean`).
