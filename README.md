@@ -1,6 +1,6 @@
 # Weak Birch–Swinnerton-Dyer for y² = x³ − p²x, p ≡ 3 (mod 8), in Lean 4
 
-[![CI](https://github.com/tristan-mrtn/weak-bsd-32a/actions/workflows/verification.yml/badge.svg)](https://github.com/tristan-mrtn/weak-bsd-32a/actions/workflows/verification.yml)
+[![CI](https://github.com/tristan-mrtn/weak-bsd-32a/actions/workflows/verification.yml/badge.svg?branch=main&event=push)](https://github.com/tristan-mrtn/weak-bsd-32a/actions/workflows/verification.yml?query=branch%3Amain)
 
 This is a complete Lean 4 + Mathlib formalization showing that, for infinitely many primes
 `p ≡ 3 (mod 8)`, the curve `E_p : y² = x³ − p²x` (the quadratic twist of LMFDB 32.a3, the
