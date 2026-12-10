@@ -19,7 +19,7 @@ public section
 
 `℘'(ϖ/(2+2i)) = 2(1-i)`, `1/(℘ - i) = c₁ (cotZ(z/ϖ - u₁) - cotZ(z/ϖ + u₁)) + C`, the constants, and
 `conj A = -A` (docs/twist-central-value.md §3bis.3, roadmap K5–K8, K9 corollary). All statements
-are still to be proved.
+are proved.
 -/
 
 open Complex

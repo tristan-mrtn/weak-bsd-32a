@@ -15,7 +15,7 @@ import WeakBSD32a.TwistContinuation
 
 `L(1) = 4πp ∫₀^∞ θ_p`, the integral `∫ t^{-3/2} e^{-B/t - At}`, the mixed integral of the odd and
 even Hurwitz kernels, `L(1)` as a sum of values of `R`, and the character bookkeeping
-(docs/twist-central-value.md §3bis.3, roadmap K10–K14). All statements are still to be proved.
+(docs/twist-central-value.md §3bis.3, roadmap K10–K14). All statements are proved.
 `IsLFunction` lives in `TwistCentralValue.lean` (which imports this file), so the hypotheses on `L`
 are spelled out.
 -/

@@ -13,7 +13,7 @@ public section
 # The cotangent series `cotZ` and its real part `R`
 
 `cotZ u = ∑_n π cot π(u + ni)` (symmetric sum), its quasi-periodicity and the real part `R`
-(docs/twist-central-value.md §3bis.3, roadmap K1–K4, K9). All statements are still to be proved.
+(docs/twist-central-value.md §3bis.3, roadmap K1–K4, K9). All statements are proved.
 -/
 
 open Complex

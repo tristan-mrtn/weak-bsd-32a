@@ -38,6 +38,9 @@ The paper proof is in `docs/twist-central-value.md` (§ numbers below refer to i
 For `p ≡ 3 (mod 8)`, `S = 0` would give `A = i m` with `m = p(p+1)/4` odd, so `A²/2 = -m²/2` is a
 rational number whose odd multiple `d m²/2` would be an algebraic integer, hence an integer: but
 `d m²` is odd. So `S ≠ 0` (`centralValue_ne_zero`).
+
+`exists_int_of_mul_sq` (§4) is no longer used by this proof; it is kept because `Verify.lean`
+lists it.
 -/
 
 open Complex
@@ -515,7 +518,8 @@ theorem exists_odd_mul_isIntegral_A_sq_div_two (p : ℕ) [Fact p.Prime] (hp : p 
 /-! ### Non-vanishing -/
 
 
-/-- A rational `q` with `p q² ∈ ℤ`, `p` prime, is an integer (its denominator `d` has `d² ∣ p`). -/
+/-- A rational `q` with `p q² ∈ ℤ`, `p` prime, is an integer (its denominator `d` has `d² ∣ p`).
+Not used by the main proof any more; kept because `Verify.lean` lists it. -/
 theorem exists_int_of_mul_sq {p : ℕ} (hp : p.Prime) {q : ℚ} {z : ℤ} (h : (p : ℚ) * q ^ 2 = z) :
     ∃ n : ℤ, q = n := by
   refine ⟨q.num, ((Rat.den_eq_one_iff q).1 ?_).symm⟩

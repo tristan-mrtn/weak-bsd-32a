@@ -30,6 +30,13 @@ open WeakBSD32a
 #print axioms TwistCentralValue.exists_odd_mul_isIntegral_A_sq_div_two
 #print axioms TwistCentralValue.weierstrassP_Q
 
+-- docs/twist-central-value.md §3, §3bis: identity (K) and the non-vanishing of L(E_p, 1)
+#print axioms TwistCentralValue.A_eq
+#print axioms TwistCentralValue.centralValue_ne_zero
+
+-- the main theorem
+#print axioms InfiniteFamily.infinite_setOf_weakBSDRankZero
+
 /-! ### The main statement has not changed
 
 The expected type is written out in full, with every definition of this project unfolded:

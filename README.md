@@ -1,6 +1,6 @@
 # weak-bsd-32a
 
-Lean 4 formalization, in progress, of the weak Birch–Swinnerton-Dyer statement for an infinite
+Lean 4 formalization of the weak Birch–Swinnerton-Dyer statement for an infinite
 family of elliptic curves. For every prime `p ≡ 3 (mod 8)`, the curve `E_p : y² = x³ − p²x`
 (a quadratic twist of LMFDB 32.a3) satisfies
 
@@ -12,7 +12,7 @@ and there are infinitely many such primes. The frozen main statement is written 
 
 ## Status
 
-**Not finished: 1 `sorry` remains** (identity (K), `A_eq`). The main theorem still depends on `sorryAx`.
+**Finished: no `sorry`.** The main theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 | Piece | State | Lean | Notes |
 |---|---|---|---|
@@ -23,9 +23,9 @@ and there are infinitely many such primes. The frozen main statement is written 
 | `℘` of the square lattice | proved | `SquareLattice.lean` | `docs/twist-central-value.md` §1 |
 | Mathlib's `LFunction` is the twisted series | proved | `LSeriesBridge.lean` | `docs/lseries-bridge.md` |
 | central value: 2-adic estimate of `A` | proved | `TwoIntegral`, `DivisionValues`, `DivisionPolyChange`, `DivisionRoot`, `EllipticLiouville`, `WeierstrassQ` | §5bis–5quater |
-| central value: identity (K) | 1 `sorry` | `TwistCentralValue.lean` | `docs/twist-central-value.md` |
+| central value: identity (K) | proved | `CotSeries.lean`, `DivisionValueSum.lean`, `TwistValue.lean`, `TwistCentralValue.lean` | `docs/twist-central-value.md` §3bis |
 
-`lake build` reports no warning except this `sorry`. The list of what is left is in
+`lake build` reports no warning. The plan and the status of each lemma are in
 `docs/roadmap.md`; the history is in `journal.md`.
 
 ## Layout

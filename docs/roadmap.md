@@ -68,16 +68,15 @@ Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
 Task 7 is the hardest: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates
 (§5). Task 6 needs a minimal model and the reduction type at `2` and `p`.
 
-## Remaining `sorry` to prove
+## Status: finished, no `sorry`
 
-The project is finished only when `InfiniteFamily.infinite_setOf_weakBSDRankZero` no longer depends
-on `sorryAx` and moves from `InProgress.lean` to `Verify.lean`. Three `sorry` remain, and each must be
-proved (none may be removed by weakening a statement, adding an axiom or silencing the linter):
+`InfiniteFamily.infinite_setOf_weakBSDRankZero` depends only on `propext`, `Classical.choice` and
+`Quot.sound`, and is listed in `Verify.lean`.
 
-* `LSeriesBridge.lean` is now `sorry`-free.
-* `WeakBSD32a/TwistCentralValue.lean`: `A_eq` (identity (K), §3) and
-  `exists_odd_mul_isIntegral_A_sq_div_two` (§5ter). `centralValue_ne_zero` (non-vanishing for
-  `p ≡ 3 (mod 8)`) is proved from them; rationality and integrality at odd primes are no longer needed.
+* `LSeriesBridge.lean` is `sorry`-free.
+* `WeakBSD32a/TwistCentralValue.lean`: `A_eq` (identity (K), §3) is **done** (K1–K15 below), and
+  `exists_odd_mul_isIntegral_A_sq_div_two` (§5ter) is **done** (T1–T8). `centralValue_ne_zero`
+  (non-vanishing for `p ≡ 3 (mod 8)`) is proved from them.
 
 ### Breakdown of `exists_odd_mul_isIntegral_A_sq_div_two` (§5ter)
 
@@ -110,7 +109,7 @@ T4 + T5 give `twoIntegral_x_sub_div_two` (`TwoIntegral ((x_β − r)/2)`), from 
 `exists_odd_mul_isIntegral_A_sq_div_two` is proved. All of T1–T8 is proved: `exists_odd_mul_isIntegral_A_sq_div_two` is sorry-free.
 Order: T1, T3, T2, T7a–b, then T6, T7c, T8 (with T4 + T5 as one stated lemma), T5, then T4 (shared with `A_eq`: T4a is also needed in §3.2).
 
-### Breakdown of `A_eq` (identity (K), §3)
+### Breakdown of `A_eq` (identity (K), §3): done
 
 Plan: `docs/twist-central-value.md` §3bis (real parts of a cotangent series; no `ζ`, no Legendre relation,
 no Kronecker limit formula; every identity checked by `scripts/check_A_eq_plan.py`).

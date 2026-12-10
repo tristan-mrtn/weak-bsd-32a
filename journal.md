@@ -194,3 +194,10 @@ identity (K).
 * **K15 proved: identity (K) holds** (`A_eq_assembly`, `A_eq`). No `sorry` left in the project; `lake build`
   has no warning; `check_axioms.sh` reports `infinite_setOf_weakBSDRankZero` and `centralValue_ne_zero` as
   standard-axioms-only. **Next.** Move them to `Verify.lean`, clean up docstrings, README.
+
+## 2026-12-10 (orchestration, finish)
+
+* **Main theorem finished.** `infinite_setOf_weakBSDRankZero`, `centralValue_ne_zero` and `A_eq` moved to
+  `Verify.lean` (standard axioms only); `InProgress.lean` is empty. `lake build`: no warning.
+  Stale docstrings fixed (`InfiniteFamily`, `LSeriesBridge`, `exists_int_of_mul_sq` now unused but kept
+  because `Verify.lean` lists it); README and roadmap updated. `check_axioms.sh` no longer fails on an empty `InProgress.lean`.
