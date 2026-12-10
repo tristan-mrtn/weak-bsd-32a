@@ -115,6 +115,44 @@ def S_from_K(p):
     return (A.imag - p * (p + 1) / 4) / (eps * math.sqrt(p)), abs(A.real)
 
 
+def check_intermediate(p, L):
+    """Check (R 2.16) and (R 2.18) and A = S_0 + S_2, with S_nu grouped by quartic symbol.
+
+    (beta/p)_4 = beta^((p^2-1)/4) in F_p[i] is i^nu; S_nu = sum over beta of 1/(x_beta - i).
+    Returns the three absolute errors (R 2.16, R 2.18, A == S_0 + S_2).
+    """
+    def mul(x, y):
+        return ((x[0] * y[0] - x[1] * y[1]) % p, (x[0] * y[1] + x[1] * y[0]) % p)
+
+    def power(x, e):
+        r, b = (1, 0), x
+        while e:
+            if e & 1:
+                r = mul(r, b)
+            b = mul(b, b)
+            e >>= 1
+        return r
+
+    roots = [(1, 0), (0, 1), (p - 1, 0), (0, p - 1)]  # 1, i, -1, -i
+    S = [0j] * 4
+    A = 0j
+    for a in range(p):
+        for b in range(p):
+            if (a, b) == (0, 0):
+                continue
+            q = power((a, b), (p * p - 1) // 4)
+            assert q in roots, (p, a, b, q)
+            term = 1 / (wp((a + b * 1j) * VARPI / p) - 1j)
+            S[roots.index(q)] += term
+            if pow((a * a + b * b) % p, (p - 1) // 2, p) == 1:
+                A += term
+    eps = (-1) ** ((p + 1) // 4)
+    e216 = abs(S[0] - S[1] + S[2] - S[3] - 2j * p * eps * L / VARPI)
+    e218 = abs(S[0] + S[1] + S[2] + S[3] - 1j * p * (p + 1) / 2)
+    eA = abs(A - (S[0] + S[2]))
+    return e216, e218, eA
+
+
 def main():
     # self-checks
     assert abs(wp(VARPI / 2) - 1) < 1e-12 and abs(wp(VARPI / (2 + 2j)) - 1j) < 1e-12
@@ -147,6 +185,17 @@ def main():
     print("S_p = 0 for every p = 7 (mod 8):", all(k == 0 for p, k, _ in rows if p % 8 == 7))
     print("first values (p, S_p):", [(p, k) for p, k, _ in rows if p % 8 == 3][:15])
     print("failures:", bad if bad else "none")
+
+    # intermediate identities (R 2.16), (R 2.18), A = S_0 + S_2 for small p
+    worst_im = [0.0, 0.0, 0.0]
+    for p in [p for p in ps if p in (3, 7, 11, 19, 23, 31, 43)]:
+        L = L_value(p, nz)[0]
+        errs = check_intermediate(p, L)
+        worst_im = [max(x, y) for x, y in zip(worst_im, errs)]
+    print(f"(R 2.16) S0-S1+S2-S3 = 2ip*eps*L/varpi, max error = {worst_im[0]:.2e}")
+    print(f"(R 2.18) S0+S1+S2+S3 = ip(p+1)/2,        max error = {worst_im[1]:.2e}")
+    print(f"A == S0+S2,                              max error = {worst_im[2]:.2e}")
+    assert max(worst_im) < 1e-8
 
     err = 0.0
     for p in [p for p in ps if p < 60]:

@@ -15,13 +15,12 @@ finitely many rational points, and there are infinitely many such primes (`docs/
 `L` is Mathlib's `WeierstrassCurve.LSeries`. Its value at `1` is that of any entire function
 equal to it on `3/2 < re s`.
 
-## Remaining inputs (`sorry`)
+## Inputs (all proved)
 
-`finite_point` is proved (`WeakBSD32a.Descent`, `docs/descent.md`).
-
-* the `sorry`s of `WeakBSD32a.LSeriesBridge` (Mathlib's `L`-series of `E_p` is the twisted series
-  `∑ (p/n) aₙ n⁻ˢ`: local factors, Gauss, Hecke);
-* the `sorry`s of `WeakBSD32a.TwistCentralValue`.
+`finite_point` is proved (`WeakBSD32a.Descent`, `docs/descent.md`). Mathlib's `L`-series of `E_p`
+is the twisted series `∑ (p/n) aₙ n⁻ˢ` (`WeakBSD32a.LSeriesBridge`, `docs/lseries-bridge.md`), and
+`L(E_p, 1) ≠ 0` is `WeakBSD32a.TwistCentralValue.centralValue_ne_zero`
+(`docs/twist-central-value.md`, identity (K) included).
 -/
 
 open Complex WeakBSD32a.TwistCentralValue

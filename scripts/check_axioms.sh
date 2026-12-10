@@ -39,7 +39,7 @@ if ! progress=$(lake env lean InProgress.lean 2>&1); then
   echo "FAILURE: InProgress.lean does not compile." >&2
   exit 1
 fi
-echo "$progress" | records | while read -r line; do
+{ echo "$progress" | records || true; } | while read -r line; do
   if echo "$line" | grep -q sorryAx; then echo "  in progress (uses sorry): $line"
   else echo "  ready to move to Verify.lean: $line"; fi
 done
