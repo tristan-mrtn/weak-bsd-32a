@@ -67,7 +67,7 @@ theorem finite_point (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) :
 
 /-! ### The analytic side -/
 
-theorem isLFunction_iff (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (L : ℂ → ℂ) :
+theorem isLFunction_iff (p : ℕ) [Fact p.Prime] (_hp : p % 4 = 3) (L : ℂ → ℂ) :
     IsContinuation (curve p) L ↔ IsLFunction p L := by
   refine and_congr_right fun _ => forall_congr' fun s => imp_congr_right fun hs => ?_
   rw [LSeries_curve_eq p s]

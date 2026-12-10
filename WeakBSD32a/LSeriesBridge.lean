@@ -153,15 +153,15 @@ theorem twistFn_isMultiplicative (p : ℕ) : (twistFn p).IsMultiplicative := by
   · simp [twistFn, twistCoeff, coeff_zero]
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [twistFn, twistCoeff, coeff_zero]
-  haveI : NeZero m := ⟨hm.ne'⟩
-  haveI : NeZero n := ⟨hn.ne'⟩
+  have : NeZero m := ⟨hm.ne'⟩
+  have : NeZero n := ⟨hn.ne'⟩
   simp only [twistFn, ArithmeticFunction.coe_mk, twistCoeff, jacobiSym.mul_right, coeff_mul hmn]
   ring
 
-theorem LFunction_curve_eq (p : ℕ) [hp : Fact p.Prime] : (curve p).LFunction = twistFn p := by
+theorem LFunction_curve_eq (p : ℕ) [Fact p.Prime] : (curve p).LFunction = twistFn p := by
   refine (IsMultiplicative.eq_iff_eq_on_prime_powers _ (LFunction_curve_isMultiplicative p) _
     (twistFn_isMultiplicative p)).2 fun ℓ k hℓ => ?_
-  haveI := Fact.mk hℓ
+  have := Fact.mk hℓ
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp [(LFunction_curve_isMultiplicative p).map_one, (twistFn_isMultiplicative p).map_one]
   simp only [twistFn, ArithmeticFunction.coe_mk, twistCoeff, jacobiSym.pow_right]
@@ -177,7 +177,7 @@ theorem LFunction_curve_eq (p : ℕ) [hp : Fact p.Prime] : (curve p).LFunction =
   have hpz : ((p : ℕ) : ZMod ℓ) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
     intro hd
-    exact hpℓ ((Nat.prime_dvd_prime_iff_eq hℓ hp.out).1 hd)
+    exact hpℓ ((Nat.prime_dvd_prime_iff_eq hℓ Fact.out).1 hd)
   have hχ : jacobiSym (p : ℤ) ℓ = quadraticChar (ZMod ℓ) (p : ZMod ℓ) := by
     rw [← jacobiSym.legendreSym.to_jacobiSym]
     simp [legendreSym]

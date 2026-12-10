@@ -55,12 +55,40 @@ Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
 
 ## Order of work
 
-1. **Done.** State the final theorem with all pieces as `sorry` (`WeakBSD32a/InfiniteFamily.lean`) and
-   prove C.
-2. A: **done**, the algebraic deduction from (K), rationality and `A²/2` integral; the `℘` facts `g₂ = 4`, `g₃ = 0`, `℘(iz) = -℘(z)`, `℘(ϖ/2) = 1`, `℘(ϖ/(2+2i)) = i` are **done** (`WeakBSD32a/SquareLattice.lean`; the last one by splitting `ϖℤ[i]` into the cosets of `(1+i)ϖℤ[i]`, since Mathlib has no addition formula).
-3. B: **done**, `finite_point` is sorry-free: an explicit 2-isogeny descent on `den x` (`docs/descent.md`, `WeakBSD32a/Descent.lean`), with no group law and no Mordell–Weil.
-4. A: the bridge to Mathlib's `LFunction`: **assembled** (`WeakBSD32a/LSeriesBridge.lean`, `docs/lseries-bridge.md`); the twist `a_ℓ(E_p) = (p/ℓ) a_ℓ(E)`, Gauss and Hecke are proved (`docs/hecke-gauss.md`); the local factors remain. The continuation is **done** (`exists_continuation`).
-5. Hardest, last: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates (§5).
+| # | Task | State |
+|---|---|---|
+| 1 | State the final theorem; prove C (`InfiniteFamily.lean`) | done |
+| 2 | A: algebraic deduction from (K), rationality and `A²/2` integral; `℘` facts for the square lattice (`SquareLattice.lean`) | done |
+| 3 | B: `finite_point` by 2-isogeny descent on `den x` (`Descent.lean`, `docs/descent.md`) | done |
+| 4 | A: continuation of `L(E_p, s)` (`TwistContinuation.lean`) | done |
+| 5 | A: Hecke and Gauss for `coeff` (`Hecke.lean`, `Gauss.lean`) | done |
+| 6 | A: local factors of Mathlib's `LFunction` (`LSeriesBridge.lean`) | 3 `sorry` |
+| 7 | A: identity (K), rationality, integrality (`TwistCentralValue.lean`) | 3 `sorry` |
+
+Task 7 is the hardest: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates
+(§5). Task 6 needs a minimal model and the reduction type at `2` and `p`.
+
+## Remaining `sorry` to prove
+
+The project is finished only when `InfiniteFamily.infinite_setOf_weakBSDRankZero` no longer depends
+on `sorryAx` and moves from `InProgress.lean` to `Verify.lean`. Six `sorry` remain, and each must be
+proved (none may be removed by weakening a statement, adding an axiom or silencing the linter):
+
+* `WeakBSD32a/LSeriesBridge.lean` (local factors of Mathlib's `LFunction`):
+  `LFunction_curve_isMultiplicative`, `LFunction_curve_prime_pow_good`,
+  `LFunction_curve_prime_pow_bad`.
+* `WeakBSD32a/TwistCentralValue.lean` (§3–5 of `docs/twist-central-value.md`):
+  `A_eq` (identity (K)), `centralValue_rat`, `isIntegral_A_sq_div_two`.
+
+`lake build` must then report no warning at all.
+
+## Known risks
+
+* `docs/twist-central-value.md` §4: the integrality argument is a reconstruction of
+  [Birch–Swinnerton-Dyer, §4], which was not available when the note was written. It must be
+  checked against the source before `isIntegral_A_sq_div_two` is proved.
+* Stoll's `EllipticCurves` is not usable without upgrading the toolchain; it is not needed now that
+  `finite_point` is proved.
 
 ## Sources
 

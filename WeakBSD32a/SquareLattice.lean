@@ -3,7 +3,11 @@ Copyright (c) 2026 Tristan Martin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Tristan Martin (with Claude Code, Opus 5.5)
 -/
-import Mathlib
+module
+
+public import Mathlib
+
+public section
 
 /-!
 # The square lattice `ϖ ℤ[i]`

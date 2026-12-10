@@ -3,7 +3,11 @@ Copyright (c) 2026 Tristan Martin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Tristan Martin (with Claude Code, Opus 5.5)
 -/
-import Mathlib
+module
+
+public import Mathlib
+
+public section
 
 /-!
 # Descent by `2`-isogeny on `y² = x³ - p²x`, `p ≡ 3 (mod 8)`
@@ -39,8 +43,7 @@ variable {p}
 
 section Translations
 
-variable {x : ℚ} (hp : p ≠ 0)
-include hp
+variable {x : ℚ}
 
 theorem ne_zero_of_mem_S (hx : x ∈ S p) : x ≠ 0 := by
   rintro rfl
@@ -61,8 +64,11 @@ theorem add_ne_zero_of_mem_S (hx : x ∈ S p) : x + p ≠ 0 := by
   subst this
   exact hy (pow_eq_zero_iff two_ne_zero |>.1 (by rw [e]; ring))
 
+variable (hp : p ≠ 0)
+include hp
+
 theorem τ₀_mem_S (hx : x ∈ S p) : -(p : ℚ) ^ 2 / x ∈ S p := by
-  have h0 := ne_zero_of_mem_S hp hx
+  have h0 := ne_zero_of_mem_S hx
   have hp' : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp
   obtain ⟨y, hy, e⟩ := hx
   refine ⟨p ^ 2 * y / x ^ 2, by positivity, ?_⟩
@@ -71,8 +77,8 @@ theorem τ₀_mem_S (hx : x ∈ S p) : -(p : ℚ) ^ 2 / x ∈ S p := by
   ring
 
 theorem τ₁_mem_S (hx : x ∈ S p) : p * (x + p) / (x - p) ∈ S p := by
-  have h0 := ne_zero_of_mem_S hp hx
-  have h1 := sub_ne_zero_of_mem_S hp hx
+  have h0 := ne_zero_of_mem_S hx
+  have h1 := sub_ne_zero_of_mem_S hx
   have hp' : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp
   obtain ⟨y, hy, e⟩ := hx
   refine ⟨-2 * p ^ 2 * y / (x - p) ^ 2, by simp [hy, hp', h1], ?_⟩
@@ -81,8 +87,8 @@ theorem τ₁_mem_S (hx : x ∈ S p) : p * (x + p) / (x - p) ∈ S p := by
   ring
 
 theorem τ₂_mem_S (hx : x ∈ S p) : -p * (x - p) / (x + p) ∈ S p := by
-  have h0 := ne_zero_of_mem_S hp hx
-  have h1 := add_ne_zero_of_mem_S hp hx
+  have h0 := ne_zero_of_mem_S hx
+  have h1 := add_ne_zero_of_mem_S hx
   have hp' : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp
   obtain ⟨y, hy, e⟩ := hx
   refine ⟨2 * p ^ 2 * y / (x + p) ^ 2, by simp [hy, hp', h1], ?_⟩
@@ -91,16 +97,16 @@ theorem τ₂_mem_S (hx : x ∈ S p) : -p * (x - p) / (x + p) ∈ S p := by
   ring
 
 theorem φ_τ₀ (hx : x ∈ S p) : φ p (-(p : ℚ) ^ 2 / x) = φ p x := by
-  have h0 := ne_zero_of_mem_S hp hx
+  have h0 := ne_zero_of_mem_S hx
   have hp' : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp
   unfold φ
   field_simp
   ring
 
 theorem φ_τ₁ (hx : x ∈ S p) : φ p (p * (x + p) / (x - p)) = 4 * (p : ℚ) ^ 2 / φ p x := by
-  have h0 := ne_zero_of_mem_S hp hx
-  have h1 := sub_ne_zero_of_mem_S hp hx
-  have h2 := add_ne_zero_of_mem_S hp hx
+  have h0 := ne_zero_of_mem_S hx
+  have h1 := sub_ne_zero_of_mem_S hx
+  have h2 := add_ne_zero_of_mem_S hx
   have hp' : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp
   have h4 : x ^ 2 - (p : ℚ) ^ 2 ≠ 0 := by
     rw [show x ^ 2 - (p : ℚ) ^ 2 = (x - p) * (x + p) by ring]; exact mul_ne_zero h1 h2
@@ -110,9 +116,9 @@ theorem φ_τ₁ (hx : x ∈ S p) : φ p (p * (x + p) / (x - p)) = 4 * (p : ℚ)
   ring
 
 theorem φ_τ₂ (hx : x ∈ S p) : φ p (-p * (x - p) / (x + p)) = 4 * (p : ℚ) ^ 2 / φ p x := by
-  have h0 := ne_zero_of_mem_S hp hx
-  have h1 := sub_ne_zero_of_mem_S hp hx
-  have h2 := add_ne_zero_of_mem_S hp hx
+  have h0 := ne_zero_of_mem_S hx
+  have h1 := sub_ne_zero_of_mem_S hx
+  have h2 := add_ne_zero_of_mem_S hx
   have hp' : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp
   have h4 : x ^ 2 - (p : ℚ) ^ 2 ≠ 0 := by
     rw [show x ^ 2 - (p : ℚ) ^ 2 = (x - p) * (x + p) by ring]; exact mul_ne_zero h1 h2
@@ -189,7 +195,7 @@ theorem exists_dvd_eq_mul_sq {k : ℤ} {x y : ℚ} (hx : x ≠ 0) (h : y ^ 2 = x
 /-- §2: the square class of `x ∈ S` is `1`, `-1`, `p` or `-p`. -/
 theorem sq_class_of_mem_S (hp : p.Prime) {x : ℚ} (hx : x ∈ S p) :
     ∃ z : ℚ, x = z ^ 2 ∨ x = -z ^ 2 ∨ x = p * z ^ 2 ∨ x = -p * z ^ 2 := by
-  have h0 := ne_zero_of_mem_S hp.ne_zero hx
+  have h0 := ne_zero_of_mem_S hx
   obtain ⟨y, -, e⟩ := hx
   obtain ⟨c, hc, z, rfl⟩ := exists_dvd_eq_mul_sq (k := -(p : ℤ) ^ 2) (y := y) h0
     (by push_cast; linear_combination e)
@@ -217,13 +223,13 @@ theorem isSquare_int_of_mem_S' {e : ℤ} {w : ℚ} (hw : w ≠ 0) (h : (e : ℚ)
 
 /-- `-1` is not a square mod `p ≡ 3 (mod 4)`. -/
 theorem not_sq_neg_one (hp : p.Prime) (h4 : p % 4 = 3) {t : ZMod p} (ht : t ^ 2 = -1) : False :=
-  haveI := Fact.mk hp
+  have := Fact.mk hp
   ZMod.exists_sq_eq_neg_one_iff.1 ⟨t, by rw [← ht]; ring⟩ h4
 
 /-- If `p ≡ 3 (mod 4)` divides `k⁴ + u m⁴` with `u = 1` or `4`, then `p` divides `k` and `m`. -/
 theorem not_dvd_fourth (hp : p.Prime) (h4 : p % 4 = 3) {k m : ℤ} (hkm : IsCoprime k m) {u : ℤ}
     (hu : u = 1 ∨ u = 4) (h : (p : ℤ) ∣ k ^ 4 + u * m ^ 4) : False := by
-  haveI := Fact.mk hp
+  have := Fact.mk hp
   have hz : (k : ZMod p) ^ 4 + (u : ZMod p) * (m : ZMod p) ^ 4 = 0 := by
     have := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 h
     push_cast at this
@@ -379,9 +385,9 @@ theorem isSquare_of_mem_S' (hp : p.Prime) (h8 : p % 8 = 3) {X : ℚ} (hX : X ∈
 theorem exists_sq_translate (hp : p.Prime) {x : ℚ} (hx : x ∈ S p) :
     ∃ x' ∈ S p, IsSquare x' ∧ (φ p x' = φ p x ∨ φ p x' = 4 * (p : ℚ) ^ 2 / φ p x) := by
   have hp0 := hp.ne_zero
-  have h0 := ne_zero_of_mem_S hp0 hx
-  have h1 := sub_ne_zero_of_mem_S hp0 hx
-  have h2 := add_ne_zero_of_mem_S hp0 hx
+  have h0 := ne_zero_of_mem_S hx
+  have h1 := sub_ne_zero_of_mem_S hx
+  have h2 := add_ne_zero_of_mem_S hx
   have hp' : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp0
   obtain ⟨y, hy, e⟩ := id hx
   obtain ⟨z, hz | hz | hz | hz⟩ := sq_class_of_mem_S hp hx
@@ -404,7 +410,7 @@ theorem exists_sq_translate (hp : p.Prime) {x : ℚ} (hx : x ∈ S p) :
 theorem exists_ψ_eq (hp : p ≠ 0) {x : ℚ} (hx : x ∈ S p) (hsq : IsSquare x) :
     ∃ X ∈ S' p, ψ p X = x := by
   obtain ⟨u, rfl⟩ := hsq
-  have h0 := ne_zero_of_mem_S hp hx
+  have h0 := ne_zero_of_mem_S hx
   have hu : u ≠ 0 := by rintro rfl; simp at h0
   have hp' : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp
   obtain ⟨y, hy, e⟩ := hx
@@ -575,7 +581,7 @@ theorem S_eq_empty (hp : p.Prime) (h8 : p % 8 = 3) : S p = ∅ := by
   -- 3. a square translate `x₂` of `x₁`
   obtain ⟨x₂, hx₂, hsq₂, hφ₂⟩ := exists_sq_translate hp hx₁
   -- 4. `den x₂ ≤ den (φ x₂) < den x`
-  have hle := den_le_den_φ (p := p) x₂ (ne_zero_of_mem_S hp0 hx₂)
+  have hle := den_le_den_φ (p := p) x₂ (ne_zero_of_mem_S hx₂)
   have hmin := Nat.find_min' hex ⟨x₂, hx₂, hsq₂, rfl⟩
   rw [hφ₁] at hφ₂
   rcases hφ₂ with h | h <;> rw [h] at hle <;> omega
