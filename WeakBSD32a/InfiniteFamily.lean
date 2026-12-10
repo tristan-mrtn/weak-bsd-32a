@@ -3,7 +3,7 @@ Copyright (c) 2026 Tristan Martin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Tristan Martin (with Claude Code, Opus 5.5)
 -/
-import WeakBSD32a.TwistCentralValue
+import WeakBSD32a.LSeriesBridge
 
 /-!
 # Weak BSD for infinitely many curves
@@ -16,8 +16,8 @@ equal to it on `3/2 < re s`.
 
 ## Remaining inputs (`sorry`)
 
-* `LSeries_curve_eq`: Mathlib's `L`-series of `E_p` is the twisted series `∑ (p/n) aₙ n⁻ˢ`
-  (point counts, and the reduction types at `2` and `p`);
+* the `sorry`s of `WeakBSD32a.LSeriesBridge` (Mathlib's `L`-series of `E_p` is the twisted series
+  `∑ (p/n) aₙ n⁻ˢ`: local factors, Gauss, Hecke);
 * `finite_point`: `E_p(ℚ)` is finite for `p ≡ 3 (mod 8)` (2-descent; Genocchi, Nagell);
 * the `sorry`s of `WeakBSD32a.TwistCentralValue`.
 -/
@@ -25,10 +25,6 @@ equal to it on `3/2 < re s`.
 open Complex WeakBSD32a.TwistCentralValue
 
 namespace WeakBSD32a.InfiniteFamily
-
-/-- `E_p : y² = x³ - p²x`. -/
-def curve (p : ℕ) : WeierstrassCurve ℚ :=
-  { a₁ := 0, a₂ := 0, a₃ := 0, a₄ := -(p : ℚ) ^ 2, a₆ := 0 }
 
 /-- `L` continues the `L`-series of `W` to an entire function. -/
 def IsContinuation (W : WeierstrassCurve ℚ) (L : ℂ → ℂ) : Prop :=
@@ -41,10 +37,6 @@ def WeakBSDRankZero (W : WeierstrassCurve ℚ) : Prop :=
 
 /-! ### Inputs -/
 
-theorem LSeries_curve_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {s : ℂ} (hs : 3 / 2 < s.re) :
-    (curve p).LSeries s = LSeries (fun n => (twistCoeff p n : ℂ)) s := by
-  sorry
-
 theorem finite_point (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) :
     Finite (curve p).toAffine.Point := by
   sorry
@@ -54,7 +46,7 @@ theorem finite_point (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) :
 theorem isLFunction_iff (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (L : ℂ → ℂ) :
     IsContinuation (curve p) L ↔ IsLFunction p L := by
   refine and_congr_right fun _ => forall_congr' fun s => imp_congr_right fun hs => ?_
-  rw [LSeries_curve_eq p hp hs]
+  rw [LSeries_curve_eq p s]
 
 theorem L_one_ne_zero (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) {L : ℂ → ℂ}
     (hL : IsContinuation (curve p) L) : L 1 ≠ 0 := by
