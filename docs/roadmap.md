@@ -62,6 +62,20 @@ Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
 4. A: the bridge to Mathlib's `LFunction`: **assembled** (`WeakBSD32a/LSeriesBridge.lean`, `docs/lseries-bridge.md`); the twist `a_ℓ(E_p) = (p/ℓ) a_ℓ(E)`, Gauss and Hecke are proved (`docs/hecke-gauss.md`); the local factors remain. The continuation is **done** (`exists_continuation`).
 5. Hardest, last: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates (§5).
 
+## Remaining `sorry` to prove
+
+The project is finished only when `InfiniteFamily.infinite_setOf_weakBSDRankZero` no longer depends
+on `sorryAx` and moves from `InProgress.lean` to `Verify.lean`. Six `sorry` remain, and each must be
+proved (none may be removed by weakening a statement, adding an axiom or silencing the linter):
+
+* `WeakBSD32a/LSeriesBridge.lean` (local factors of Mathlib's `LFunction`):
+  `LFunction_curve_isMultiplicative`, `LFunction_curve_prime_pow_good`,
+  `LFunction_curve_prime_pow_bad`.
+* `WeakBSD32a/TwistCentralValue.lean` (§3–5 of `docs/twist-central-value.md`):
+  `A_eq` (identity (K)), `centralValue_rat`, `isIntegral_A_sq_div_two`.
+
+`lake build` must then report no warning at all.
+
 ## Sources
 
 * M. J. Razar, Amer. J. Math. 96 (1974) 104–126.
