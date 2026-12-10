@@ -14,6 +14,9 @@ open WeakBSD32a
 #print axioms TwistCentralValue.varpi_pos
 #print axioms TwistCentralValue.squareLattice
 
+-- §4: a rational `q` with `p q² ∈ ℤ` is an integer
+#print axioms TwistCentralValue.exists_int_of_mul_sq
+
 /-! ### The main statement has not changed
 
 The expected type is written out in full, with every definition of this project unfolded:
