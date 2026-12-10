@@ -17,6 +17,12 @@ open WeakBSD32a
 -- docs/continuation.md: `L(E_p, s)` continues to an entire function
 #print axioms TwistCentralValue.exists_continuation
 
+-- docs/hecke-gauss.md: Hecke relations for `coeff`, and Gauss's count of points on `y² = x³ - x`
+#print axioms InfiniteFamily.coeff_mul
+#print axioms InfiniteFamily.coeff_prime_pow
+#print axioms InfiniteFamily.coeff_two_pow
+#print axioms InfiniteFamily.trace_eq_coeff
+
 -- §4: a rational `q` with `p q² ∈ ℤ` is an integer
 #print axioms TwistCentralValue.exists_int_of_mul_sq
 
