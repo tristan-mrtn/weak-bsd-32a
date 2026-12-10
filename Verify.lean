@@ -14,6 +14,9 @@ open WeakBSD32a
 #print axioms TwistCentralValue.varpi_pos
 #print axioms TwistCentralValue.squareLattice
 
+-- docs/continuation.md: `L(E_p, s)` continues to an entire function
+#print axioms TwistCentralValue.exists_continuation
+
 -- §4: a rational `q` with `p q² ∈ ℤ` is an integer
 #print axioms TwistCentralValue.exists_int_of_mul_sq
 
