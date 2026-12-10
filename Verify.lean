@@ -1,0 +1,32 @@
+import WeakBSD32a
+
+/-!
+# Finished theorems and the frozen main statement
+
+Every declaration listed here must be proved without `sorry` and use only the axioms `propext`,
+`Classical.choice` and `Quot.sound`. Otherwise `scripts/check_axioms.sh` (run by the CI) fails.
+Theorems still in progress are in `InProgress.lean`: the script reports them without failing.
+-/
+
+open WeakBSD32a
+
+-- §1 of docs/twist-central-value.md: the square lattice
+#print axioms TwistCentralValue.varpi_pos
+#print axioms TwistCentralValue.squareLattice
+
+-- §4: a rational `q` with `p q² ∈ ℤ` is an integer
+#print axioms TwistCentralValue.exists_int_of_mul_sq
+
+/-! ### The main statement has not changed
+
+The expected type is written out in full, with every definition of this project unfolded:
+changing `curve`, `IsContinuation`, `WeakBSDRankZero` or the theorem breaks this check. -/
+
+example :
+    {p : ℕ | p.Prime ∧
+      ((∃ L : ℂ → ℂ, Differentiable ℂ L ∧ ∀ s : ℂ, 3 / 2 < s.re →
+          L s = (⟨0, 0, 0, -(p : ℚ) ^ 2, 0⟩ : WeierstrassCurve ℚ).LSeries s) ∧
+        (∀ L : ℂ → ℂ, (Differentiable ℂ L ∧ ∀ s : ℂ, 3 / 2 < s.re →
+          L s = (⟨0, 0, 0, -(p : ℚ) ^ 2, 0⟩ : WeierstrassCurve ℚ).LSeries s) → L 1 ≠ 0) ∧
+        Finite (⟨0, 0, 0, -(p : ℚ) ^ 2, 0⟩ : WeierstrassCurve ℚ).toAffine.Point)}.Infinite :=
+  InfiniteFamily.infinite_setOf_weakBSDRankZero

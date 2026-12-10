@@ -9,13 +9,13 @@ where b_n = (p/n) a_n (Jacobi symbol) and a_n are the coefficients of E (32.a3).
 w is not assumed: it is the sign that makes the right side independent of t.
 Method 2 (small p): the finite sum (K) of division values of the Weierstrass function.
 
-Usage: python3 scripts/check_twist_central_value.py [PMAX]
+Usage: python3 scripts/check_twist_central_value.py [PMAX | --quick]   (--quick: p < 1000)
 """
 import cmath
 import math
 import sys
 
-PMAX = int(sys.argv[1]) if len(sys.argv) > 1 else 10000
+PMAX = 1000 if "--quick" in sys.argv else int(sys.argv[1]) if len(sys.argv) > 1 else 10000
 T2 = 1.15  # second value of t, to determine w
 VARPI = 2.622057554292119810464839589891119413682754951431623162816821703
 
