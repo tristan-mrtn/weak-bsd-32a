@@ -655,6 +655,179 @@ theorem psi_eq (p : ℕ) [Fact p.Prime] (β : ZMod p × ZMod p) :
   unfold psi
   rfl
 
+theorem psi_eq_char (p : ℕ) [Fact p.Prime] (β : ZMod p × ZMod p) :
+    psi p β = quadraticChar (ZMod p) (β.1 ^ 2 + β.2 ^ 2) := by
+  unfold psi legendreSym
+  simp
+
+theorem psi_eq_zero_iff (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (β : ZMod p × ZMod p) :
+    psi p β = 0 ↔ β = 0 := by
+  rw [psi_eq_char, quadraticChar_eq_zero_iff]
+  constructor
+  · intro h
+    by_contra hb
+    have key : ∀ x y : ZMod p, x ≠ 0 → x ^ 2 + y ^ 2 ≠ 0 := by
+      intro x y hx hxy
+      have h1 : IsSquare (-1 : ZMod p) := by
+        refine ⟨y / x, ?_⟩
+        field_simp
+        linear_combination -hxy
+      rw [ZMod.exists_sq_eq_neg_one_iff] at h1
+      omega
+    rcases β with ⟨x, y⟩
+    by_cases hx : x = 0
+    · subst hx
+      have hy : y ≠ 0 := fun hy => hb (by simp [hy])
+      have := key y 0 hy
+      apply this
+      simpa [add_comm] using h
+    · exact key x y hx h
+  · rintro rfl; simp
+
+theorem sum_range_shift (g : ℤ → ℝ) (p : ℕ) (hg : ∀ n, g (n + p) = g n) (c : ℤ) :
+    ∑ i ∈ Finset.range p, g (i + c) = ∑ i ∈ Finset.range p, g i := by
+  have step : ∀ c : ℤ, ∑ i ∈ Finset.range p, g (i + (c + 1)) = ∑ i ∈ Finset.range p, g (i + c) := by
+    intro c
+    have h1 := Finset.sum_range_succ' (fun i : ℕ => g (i + c)) p
+    have h2 := Finset.sum_range_succ (fun i : ℕ => g (i + c)) p
+    have h3 : g ((p : ℕ) + c : ℤ) = g c := by
+      rw [add_comm, hg]
+    push_cast at h1 h2
+    simp only [zero_add] at h1
+    have e : ∀ i : ℕ, g (i + (c + 1)) = g (i + 1 + c) := fun i => by ring_nf
+    simp only [e]
+    linarith
+  induction c using Int.induction_on with
+  | zero => simp
+  | succ i ih => rw [step, ih]
+  | pred i ih =>
+    rw [← ih, ← step (-(i : ℤ) - 1)]
+    simp only [sub_add_cancel]
+
+theorem sum_range_two_mul (g : ℕ → ℝ) (n : ℕ) :
+    ∑ m ∈ Finset.range (2 * n), g m = ∑ β ∈ Finset.range n, (g (2 * β) + g (2 * β + 1)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ,
+      ih, Finset.sum_range_succ]
+    ring
+
+theorem stepA (p : ℕ) (k : ℤ) (hk : (p : ℤ) = 4 * k - 1) (f : ℤ → ℝ) (hf : ∀ n, f (n + 4 * p) = f n) :
+    ∑ i ∈ Finset.range p, f (4 * i + 1) = ∑ β ∈ Finset.range p, f (4 * β - p) := by
+  have := sum_range_shift (fun n => f (4 * n + 1)) p (fun n => by
+    rw [← hf (4 * n + 1)]; congr 1; ring) (-k)
+  rw [← this]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  congr 1
+  rw [hk]; ring
+
+theorem stepB (p : ℕ) (k : ℤ) (hk : (p : ℤ) = 4 * k - 1) (f : ℤ → ℝ) (hf : ∀ n, f (n + 4 * p) = f n)
+    (he : ∀ n, f (-n) = f n) :
+    ∑ j ∈ Finset.range p, (f (2 * j + 1) + f (2 * j + 1 + 2 * p)) =
+      2 * ∑ β ∈ Finset.range p, f (4 * β + p) := by
+  set g : ℕ → ℝ := fun m => f (2 * m + 1) with hgdef
+  have h1 : ∑ j ∈ Finset.range p, (f (2 * j + 1) + f (2 * j + 1 + 2 * p)) =
+      ∑ m ∈ Finset.range (2 * p), g m := by
+    rw [two_mul p, Finset.sum_range_add, Finset.sum_add_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [hgdef]
+    push_cast
+    congr 1; ring
+  have hsym : ∀ m, m < 2 * p → g m = g (2 * p - 1 - m) := by
+    intro m hm
+    simp only [hgdef]
+    have : ((2 * p - 1 - m : ℕ) : ℤ) = 2 * p - 1 - m := by omega
+    rw [this, ← he (2 * (m : ℤ) + 1), ← hf (-(2 * (m : ℤ) + 1))]
+    congr 1; ring
+  rw [h1, sum_range_two_mul]
+  have h2 : ∑ β ∈ Finset.range p, g (2 * β) = ∑ β ∈ Finset.range p, g (2 * β + 1) := by
+    rw [← Finset.sum_range_reflect (fun β => g (2 * β + 1)) p]
+    refine Finset.sum_congr rfl fun β hβ => ?_
+    have hβ' := Finset.mem_range.mp hβ
+    rw [hsym (2 * β) (by omega)]
+    congr 1
+    omega
+  rw [Finset.sum_add_distrib, h2, ← two_mul]
+  congr 1
+  have := sum_range_shift (fun n => f (4 * n + 3)) p (fun n => by
+    rw [← hf (4 * n + 3)]; congr 1; ring) (k - 1)
+  have e : ∑ β ∈ Finset.range p, g (2 * β + 1) = ∑ i ∈ Finset.range p, f (4 * (i : ℤ) + 3) := by
+    refine Finset.sum_congr rfl fun β _ => ?_
+    simp only [hgdef]
+    push_cast
+    congr 1; ring
+  rw [e, ← this]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  congr 1
+  rw [hk]; ring
+
+/-- The weight `((a² + b²)/2 / p)` for integers `a`, `b`. -/
+def wt (p : ℕ) (a b : ℤ) : ℤ := jacobiSym ((a ^ 2 + b ^ 2) / 2) p
+
+theorem div_two_add (x y : ℤ) : (x + 2 * y) / 2 = x / 2 + y := by omega
+
+theorem wt_add_four_left (p : ℕ) (a b : ℤ) : wt p (a + 4 * p) b = wt p a b := by
+  unfold wt
+  refine jacobiSym.mod_left' ?_
+  have : ((a + 4 * p) ^ 2 + b ^ 2) = (a ^ 2 + b ^ 2) + 2 * (p * (4 * a + 8 * p)) := by ring
+  rw [this, div_two_add, Int.add_mul_emod_self_left]
+
+theorem wt_add_two_right (p : ℕ) (a b : ℤ) : wt p a (b + 2 * p) = wt p a b := by
+  unfold wt
+  refine jacobiSym.mod_left' ?_
+  have : (a ^ 2 + (b + 2 * p) ^ 2) = (a ^ 2 + b ^ 2) + 2 * (p * (2 * b + 2 * p)) := by ring
+  rw [this, div_two_add, Int.add_mul_emod_self_left]
+
+theorem wt_add_four_right (p : ℕ) (a b : ℤ) : wt p a (b + 4 * p) = wt p a b := by
+  have := wt_add_two_right p a (b + 2 * p)
+  rw [show b + 2 * p + 2 * p = b + 4 * p by ring] at this
+  rw [this, wt_add_two_right]
+
+theorem wt_neg_right (p : ℕ) (a b : ℤ) : wt p a (-b) = wt p a b := by
+  unfold wt; rw [neg_sq]
+
+theorem wt_eq_psi (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (x y : ℕ) :
+    wt p (4 * x - p) (4 * y + p) = (-1) ^ ((p + 1) / 4) * legendreSym p ((x : ℤ) ^ 2 + (y : ℤ) ^ 2) := by
+  have hp2 : p ≠ 2 := by omega
+  unfold wt
+  have e : ((4 * (x : ℤ) - p) ^ 2 + (4 * (y : ℤ) + p) ^ 2) =
+      2 * (8 * ((x : ℤ) ^ 2 + (y : ℤ) ^ 2) + p * (4 * (y - x) + p)) := by ring
+  rw [e, Int.mul_ediv_cancel_left _ (by norm_num)]
+  rw [jacobiSym.mod_left' (a₂ := 8 * ((x : ℤ) ^ 2 + (y : ℤ) ^ 2))
+    (by rw [Int.add_mul_emod_self_left]), ← jacobiSym.legendreSym.to_jacobiSym,
+    show (8 : ℤ) * ((x : ℤ) ^ 2 + (y : ℤ) ^ 2) = 2 * (2 ^ 2 * ((x : ℤ) ^ 2 + (y : ℤ) ^ 2)) by ring,
+    legendreSym.mul, legendreSym.mul, legendreSym.at_two hp2]
+  have h4 : legendreSym p (2 ^ 2) = 1 := by
+    apply legendreSym.sq_one'
+    intro h
+    have : ((2 : ℤ) : ZMod p) = 0 := by exact_mod_cast h
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at this
+    have h2 := (Fact.out : p.Prime).two_le
+    have h3 : p ∣ 2 := by exact_mod_cast this
+    have := Nat.le_of_dvd (by norm_num) h3
+    omega
+  rw [h4, one_mul, ZMod.χ₈_nat_eq_if_mod_eight]
+  obtain ⟨m, hm | hm⟩ : ∃ m, p = 8 * m + 3 ∨ p = 8 * m + 7 := ⟨p / 8, by omega⟩
+  · have : (p + 1) / 4 = 2 * m + 1 := by omega
+    have c1 : ¬ (p % 2 = 0) := by omega
+    have c2 : ¬ (p % 8 = 1 ∨ p % 8 = 7) := by omega
+    rw [this]
+    simp [c1, c2, pow_succ, pow_mul]
+  · have : (p + 1) / 4 = 2 * m + 2 := by omega
+    have c1 : ¬ (p % 2 = 0) := by omega
+    have c2 : (p % 8 = 1 ∨ p % 8 = 7) := by omega
+    rw [this]
+    simp [c1, c2, pow_succ, pow_mul]
+
+theorem sum_zmod_val (p : ℕ) [Fact p.Prime] (F : ℕ → ℝ) :
+    ∑ x : ZMod p, F x.val = ∑ i ∈ Finset.range p, F i := by
+  refine Finset.sum_nbij (fun x : ZMod p => x.val) (fun x _ => Finset.mem_range.mpr (ZMod.val_lt x))
+    (fun x _ y _ h => ZMod.val_injective p h) (fun j hj => ?_) (fun x _ => rfl)
+  refine ⟨(j : ZMod p), Finset.mem_coe.mpr (Finset.mem_univ _), ?_⟩
+  exact ZMod.val_natCast_of_lt (Finset.mem_range.mp hj)
+
 /-- Roadmap K14(a): the sum of K13 is `2ε ∑_β ψ(β) R(a/p − 1/4, b/p + 1/4)`, `ε = (−1)^((p+1)/4)`. -/
 theorem sum_weight_R_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
     ∑ i ∈ Finset.range p, ∑ j ∈ Finset.range p,
@@ -663,21 +836,189 @@ theorem sum_weight_R_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
           R ((4 * i + 1 : ℝ) / (4 * p)) (((2 * j + 1 : ℝ) / (2 * p) + 1) / 2)) =
       2 * (-1) ^ ((p + 1) / 4) * ∑ β : ZMod p × ZMod p, (psi p β : ℝ) *
         R ((β.1.val : ℝ) / p - 1 / 4) ((β.2.val : ℝ) / p + 1 / 4) := by
-  sorry
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, (p : ℤ) = 4 * k - 1 := ⟨((p : ℤ) + 1) / 4, by omega⟩
+  set H : ℤ → ℤ → ℝ := fun a b => (wt p a b : ℝ) * R ((a : ℝ) / (4 * p)) ((b : ℝ) / (4 * p)) with hH
+  have hHa : ∀ a b, H (a + 4 * p) b = H a b := by
+    intro a b
+    simp only [hH, wt_add_four_left]
+    have : ((a + 4 * p : ℤ) : ℝ) / (4 * p) = (a : ℝ) / (4 * p) + 1 := by
+      push_cast; field_simp
+    rw [this, R_add_one_left]
+  have hHb : ∀ a b, H a (b + 4 * p) = H a b := by
+    intro a b
+    simp only [hH, wt_add_four_right]
+    have : ((b + 4 * p : ℤ) : ℝ) / (4 * p) = (b : ℝ) / (4 * p) + 1 := by
+      push_cast; field_simp
+    rw [this, R_add_one_right]
+  have hHe : ∀ a b, H a (-b) = H a b := by
+    intro a b
+    simp only [hH, wt_neg_right]
+    push_cast
+    rw [neg_div, R_neg_right]
+  -- left side
+  have hL : ∀ i j : ℕ, (TwistContinuation.weight p i j : ℝ) *
+        (R ((4 * i + 1 : ℝ) / (4 * p)) ((2 * j + 1 : ℝ) / (2 * p) / 2) +
+          R ((4 * i + 1 : ℝ) / (4 * p)) (((2 * j + 1 : ℝ) / (2 * p) + 1) / 2)) =
+      H (4 * i + 1) (2 * j + 1) + H (4 * i + 1) (2 * j + 1 + 2 * p) := by
+    intro i j
+    have w1 : TwistContinuation.weight p i j = wt p (4 * i + 1) (2 * j + 1) := rfl
+    have w2 : wt p (4 * i + 1) (2 * j + 1 + 2 * p) = wt p (4 * i + 1) (2 * j + 1) :=
+      wt_add_two_right _ _ _
+    have e1 : (2 * (j : ℝ) + 1) / (2 * p) / 2 = (2 * j + 1) / (4 * p) := by
+      field_simp; ring
+    have e2 : ((2 * (j : ℝ) + 1) / (2 * p) + 1) / 2 = (2 * j + 1 + 2 * p) / (4 * p) := by
+      field_simp; ring
+    rw [e1, e2]
+    simp only [hH, w1, w2]
+    push_cast
+    ring
+  have hLs : ∑ i ∈ Finset.range p, ∑ j ∈ Finset.range p,
+      (TwistContinuation.weight p i j : ℝ) *
+        (R ((4 * i + 1 : ℝ) / (4 * p)) ((2 * j + 1 : ℝ) / (2 * p) / 2) +
+          R ((4 * i + 1 : ℝ) / (4 * p)) (((2 * j + 1 : ℝ) / (2 * p) + 1) / 2)) =
+      2 * ∑ β2 ∈ Finset.range p, ∑ β1 ∈ Finset.range p, H (4 * β1 - p) (4 * β2 + p) := by
+    simp only [hL]
+    have : ∀ i : ℕ, ∑ j ∈ Finset.range p, (H (4 * i + 1) (2 * j + 1) + H (4 * i + 1) (2 * j + 1 + 2 * p)) =
+        2 * ∑ β ∈ Finset.range p, H (4 * i + 1) (4 * β + p) := fun i =>
+      stepB p k hk (fun b => H (4 * i + 1) b) (hHb _) (hHe _)
+    simp only [this]
+    rw [← Finset.mul_sum, Finset.sum_comm]
+    congr 1
+    refine Finset.sum_congr rfl fun β2 _ => ?_
+    exact stepA p k hk (fun a => H a (4 * β2 + p)) (fun n => hHa _ _)
+  rw [hLs]
+  -- right side
+  have hG : ∀ x y : ℕ, H (4 * x - p) (4 * y + p) = (-1) ^ ((p + 1) / 4) *
+      ((legendreSym p ((x : ℤ) ^ 2 + (y : ℤ) ^ 2) : ℤ) : ℝ) *
+        R ((x : ℝ) / p - 1 / 4) ((y : ℝ) / p + 1 / 4) := by
+    intro x y
+    have e1 : ((4 * (x : ℤ) - p : ℤ) : ℝ) / (4 * p) = (x : ℝ) / p - 1 / 4 := by
+      push_cast; field_simp
+    have e2 : ((4 * (y : ℤ) + p : ℤ) : ℝ) / (4 * p) = (y : ℝ) / p + 1 / 4 := by
+      push_cast; field_simp
+    simp only [hH, wt_eq_psi p hp]
+    rw [e1, e2]
+    push_cast
+    ring
+  rw [Fintype.sum_prod_type]
+  have r1 : ∀ x : ZMod p, ∑ y : ZMod p, (psi p (x, y) : ℝ) *
+      R ((x.val : ℝ) / p - 1 / 4) ((y.val : ℝ) / p + 1 / 4) =
+      ∑ j ∈ Finset.range p, ((legendreSym p ((x.val : ℤ) ^ 2 + (j : ℤ) ^ 2) : ℤ) : ℝ) *
+        R ((x.val : ℝ) / p - 1 / 4) ((j : ℝ) / p + 1 / 4) := fun x =>
+    sum_zmod_val p (fun j => ((legendreSym p ((x.val : ℤ) ^ 2 + (j : ℤ) ^ 2) : ℤ) : ℝ) *
+        R ((x.val : ℝ) / p - 1 / 4) ((j : ℝ) / p + 1 / 4))
+  simp only [r1]
+  rw [sum_zmod_val p (fun i => ∑ j ∈ Finset.range p,
+    ((legendreSym p ((i : ℤ) ^ 2 + (j : ℤ) ^ 2) : ℤ) : ℝ) *
+        R ((i : ℝ) / p - 1 / 4) ((j : ℝ) / p + 1 / 4)), Finset.sum_comm]
+  simp only [hG, mul_assoc, ← Finset.mul_sum]
 
 /-- Roadmap K14(b): `ψ β = 1 ↔ β ∈ squares p`. -/
 theorem psi_eq_one_iff (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (β : ZMod p × ZMod p) :
     psi p β = 1 ↔ β ∈ squares p := by
-  sorry
-
-/-- Roadmap K14(b): `#squares p = (p² − 1)/2`. -/
-theorem card_squares (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
-    (squares p).card = (p ^ 2 - 1) / 2 := by
-  sorry
+  have hp2 : ringChar (ZMod p) ≠ 2 := by
+    rw [ZMod.ringChar_zmod_n]
+    have := (Fact.out : p.Prime)
+    omega
+  simp only [squares, Finset.mem_filter, Finset.mem_univ, true_and]
+  rw [psi_eq_char]
+  have hcard : Fintype.card (ZMod p) / 2 = (p - 1) / 2 := by
+    rw [ZMod.card]
+    omega
+  by_cases hx : β.1 ^ 2 + β.2 ^ 2 = 0
+  · rw [hx]
+    have : (p - 1) / 2 ≠ 0 := by
+      have := (Fact.out : p.Prime).two_le
+      omega
+    simp [this]
+  · rw [quadraticChar_eq_pow_of_char_ne_two hp2 hx, hcard]
+    split_ifs with h
+    · simp [h]
+    · simp only [h]
 
 /-- Roadmap K14(b): `∑_β ψ(β) = 0`. -/
 theorem sum_psi (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
     ∑ β : ZMod p × ZMod p, psi p β = 0 := by
-  sorry
+  have hp2 : ringChar (ZMod p) ≠ 2 := by
+    rw [ZMod.ringChar_zmod_n]
+    have := (Fact.out : p.Prime)
+    omega
+  obtain ⟨c, hc⟩ := FiniteField.exists_nonsquare hp2
+  obtain ⟨g1, g2, hg⟩ := ZMod.sq_add_sq p c
+  have hχ : quadraticChar (ZMod p) (g1 ^ 2 + g2 ^ 2) = -1 := by
+    rw [hg]; exact quadraticChar_neg_one_iff_not_isSquare.mpr hc
+  have hN : g1 ^ 2 + g2 ^ 2 ≠ 0 := by
+    intro h; rw [h] at hχ; simp at hχ
+  let φ : ZMod p × ZMod p → ZMod p × ZMod p := fun β => (g1 * β.1 - g2 * β.2, g1 * β.2 + g2 * β.1)
+  have hφinj : Function.Injective φ := by
+    intro u v h
+    simp only [φ, Prod.mk.injEq] at h
+    obtain ⟨h1, h2⟩ := h
+    have e1 : (g1 ^ 2 + g2 ^ 2) * (u.1 - v.1) = 0 := by
+      linear_combination g1 * h1 + g2 * h2
+    have e2 : (g1 ^ 2 + g2 ^ 2) * (u.2 - v.2) = 0 := by
+      linear_combination g1 * h2 - g2 * h1
+    have a1 := (mul_eq_zero.mp e1).resolve_left hN
+    have a2 := (mul_eq_zero.mp e2).resolve_left hN
+    ext
+    · exact sub_eq_zero.mp a1
+    · exact sub_eq_zero.mp a2
+  have hφ : ∀ β, psi p (φ β) = - psi p β := by
+    intro β
+    rw [psi_eq_char, psi_eq_char]
+    have : (φ β).1 ^ 2 + (φ β).2 ^ 2 = (g1 ^ 2 + g2 ^ 2) * (β.1 ^ 2 + β.2 ^ 2) := by
+      simp only [φ]; ring
+    rw [this, map_mul, hχ]; simp
+  have hs : ∑ β : ZMod p × ZMod p, psi p β = ∑ β : ZMod p × ZMod p, psi p (φ β) :=
+    (Function.Bijective.sum_comp (Finite.injective_iff_bijective.mp hφinj) (psi p)).symm
+  simp only [hφ, Finset.sum_neg_distrib] at hs
+  omega
+
+/-- Roadmap K14(b): `#squares p = (p² − 1)/2`. -/
+theorem card_squares (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
+    (squares p).card = (p ^ 2 - 1) / 2 := by
+  have hp2 : ringChar (ZMod p) ≠ 2 := by
+    rw [ZMod.ringChar_zmod_n]
+    have := (Fact.out : p.Prime)
+    omega
+  have hval : ∀ β : ZMod p × ZMod p, psi p β =
+      if β ∈ squares p then 1 else if β = 0 then 0 else -1 := by
+    intro β
+    split_ifs with h1 h2
+    · exact (psi_eq_one_iff p hp β).mpr h1
+    · exact (psi_eq_zero_iff p hp β).mpr h2
+    · have h3 : psi p β ≠ 1 := fun h => h1 ((psi_eq_one_iff p hp β).mp h)
+      have h4 : psi p β ≠ 0 := fun h => h2 ((psi_eq_zero_iff p hp β).mp h)
+      rw [psi_eq_char] at h3 h4 ⊢
+      have := quadraticChar_dichotomy (F := ZMod p) (a := β.1 ^ 2 + β.2 ^ 2)
+        (fun h => h4 (by rw [h]; simp))
+      rcases this with h | h
+      · exact absurd h h3
+      · exact h
+  have hsum := sum_psi p hp
+  have hpt : ∀ β : ZMod p × ZMod p, psi p β =
+      2 * (if β ∈ squares p then 1 else 0) - (if ¬ β = 0 then 1 else 0) := by
+    intro β
+    rw [hval β]
+    by_cases h2 : β = 0
+    · subst h2
+      have h0 : (0 : ZMod p × ZMod p) ∉ squares p := zero_notMem_squares p hp
+      simp [h0]
+    · by_cases h1 : β ∈ squares p <;> simp [h1, h2]
+  have hc : (Finset.univ.filter fun β : ZMod p × ZMod p => ¬ β = 0).card = p ^ 2 - 1 := by
+    have : (Finset.univ.filter fun β : ZMod p × ZMod p => ¬ β = 0) = Finset.univ.erase 0 := by
+      ext; simp
+    rw [this, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+      Fintype.card_prod, ZMod.card, sq]
+  have hs : (Finset.univ.filter fun β : ZMod p × ZMod p => β ∈ squares p) = squares p := by
+    ext; simp
+  simp only [hpt, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_boole, hc, hs] at hsum
+  have hle : 1 ≤ p ^ 2 := Nat.one_le_pow _ _ (Fact.out : p.Prime).pos
+  push_cast [Nat.cast_sub hle] at hsum
+  have h2 : 2 * (squares p).card = p ^ 2 - 1 := by
+    zify [hle]
+    linarith
+  omega
 
 end WeakBSD32a.TwistCentralValue

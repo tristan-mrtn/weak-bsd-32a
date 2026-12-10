@@ -188,3 +188,6 @@ identity (K).
   **State.** 6 `sorry`. **Next.** K13, K14.
 * **K13 proved** (`TwistValue.lean`): `L(1) = (1/4p) Σ wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))` (K10, K12 with
   `X = 16p²`, `Y = 4p²`, even/odd split of `m` against K3). **State.** 5 `sorry`. **Next.** K14.
+* **K14 proved**: `TwistValue.lean` is sorry-free (weight `w(4x−p, 4y+p) = εψ` via `legendreSym.at_two`;
+  `Σψ = 0` by multiplication by a non-square norm; `#squares = (p²−1)/2`). **State.** 1 `sorry`: K15
+  `A_eq_assembly`. **Next.** K15.
