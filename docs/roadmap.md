@@ -63,7 +63,7 @@ Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
 | 4 | A: continuation of `L(E_p, s)` (`TwistContinuation.lean`) | done |
 | 5 | A: Hecke and Gauss for `coeff` (`Hecke.lean`, `Gauss.lean`) | done |
 | 6 | A: local factors of Mathlib's `LFunction` (`LSeriesBridge.lean`): fully proved | done |
-| 7 | A: identity (K) and the 2-adic estimate (`TwistCentralValue.lean`) | 2 `sorry` |
+| 7 | A: identity (K) and the 2-adic estimate (`TwistCentralValue.lean`) | 2-adic estimate done; (K): 1 `sorry` |
 
 Task 7 is the hardest: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates
 (§5). Task 6 needs a minimal model and the reduction type at `2` and `p`.
@@ -89,12 +89,12 @@ proved (none may be removed by weakening a statement, adding an axiom or silenci
 | T1 | `TwoIntegral` is a subring of `ℂ` containing `I` and the algebraic integers | small | done (`TwoIntegral.lean`) |
 | T2 | `TwoIntegral α`, `1 + (1+i)α ≠ 0` ⇒ `TwoIntegral (1 + (1+i)α)⁻¹` (constant term of the shifted polynomial is odd) | medium | done (`TwoIntegral.lean`) |
 | T3 | `s`, `s⁻¹` are `TwoIntegral`; `1/(1+i)` is not | small | done (`TwoIntegral.lean`) |
-| T4 | `isRoot_preΨ'_x`: `x_β` is a root of `preΨ'_p` of `y² = x³ − x` (Mathlib has no link between division polynomials and `[n]P`). Plan: `docs/twist-central-value.md` §5quater (only `℘`-values, no `Φₙ`, `ω`, `σ`, uniformisation) | **large** | `sorry` |
+| T4 | `isRoot_preΨ'_x`: `x_β` is a root of `preΨ'_p` of `y² = x³ − x` (Mathlib has no link between division polynomials and `[n]P`). Plan: `docs/twist-central-value.md` §5quater (only `℘`-values, no `Φₙ`, `ω`, `σ`, uniformisation) | **large** | done |
 | T4a | L1: elliptic Liouville: `f` meromorphic, `Λ`-periodic, order `≥ 0` everywhere ⇒ `f = c` where analytic (`toMeromorphicNFOn`, `IsZLattice.isCompact_range_of_periodic`, `Differentiable.apply_eq_apply_of_bounded`); reusable for K3 | medium | done (`EllipticLiouville.lean`) |
 | T4b | L2, L3: `℘'` not locally zero; `℘'' = 6℘² − g₂/2` off `Λ` (differentiate `derivWeierstrassP_sq`) | small | done (`EllipticLiouville.lean`) |
 | T4c | L4: pole removal at `0`: `c₂℘² + c₁℘ + c₀` (`cᵢ` analytic, `c₂`, `c₁` even) has order `≥ 0` if `c₂(0) = 0`, `c₂''(0) + 2c₁(0) = 0` (`℘ = ℘[L - 0] + 1/u²`) | medium | done (`EllipticLiouville.lean`) |
 | T4d | L5: `(℘(u+v) − T)(℘(u−v) − T)(℘u − ℘v)² − Q(℘u, ℘v, T)` is constant in `u` (T4a; orders at `±v + Λ`; T4c at `Λ` with T4b) | **large** | done (`WeierstrassQ.lean`) |
-| T4e | L6: the constant is `0` (symmetry in `u ↔ v`, half periods `ϖ/2`, `iϖ/2`): identity (Q), `Q` symmetric | small–medium | |
+| T4e | L6: the constant is `0` (symmetry in `u ↔ v`, half periods `ϖ/2`, `iϖ/2`): identity (Q), `Q` symmetric | small–medium | done (`WeierstrassQ.lean`) |
 | T4f | L7: from (Q): `℘(u+v) + ℘(u−v)` formula; `℘u = ℘v ⇒ ℘'v = 0`; duplication `℘(2z)℘'(z)² = (℘(z)²+1)²` (`z, 2z ∉ Λ`); `℘'(z) ≠ 0` for `z, 2z ∉ Λ` | small | done (`DivisionRoot.lean`) |
 | T4g | L8: `normEDS (℘'z) (Ψ₃(℘z)) (preΨ₄(℘z)) n = preΨ'_n(℘z)·(℘'z if n even)` (`normEDS_ofNat`, `map_preNormEDS'`) | small | done (`DivisionRoot.lean`) |
 | T4h | L9: `W_{N+1}W_{N−1} = W_N²(℘z − ℘(Nz))`, `W_N ≠ 0` for `z, …, Nz ∉ Λ`, by induction with `IsEllipticSequence.normEDS` (`rel (N−1) 2 1 0`) and (Q) | medium | done (`DivisionRoot.lean`) |
@@ -107,7 +107,7 @@ proved (none may be removed by weakening a statement, adding an axiom or silenci
 | T8 | `A = (1+3i) Σ_D u_β` with `u_β = (1 + (1+i)T_β)⁻¹` `TwoIntegral` (T2), so `A²/2 = (−4+3i)(Σ_D u_β)²`: conclusion (`N` is not needed) | small | done (`TwistCentralValue.lean`) |
 
 T4 + T5 give `twoIntegral_x_sub_div_two` (`TwoIntegral ((x_β − r)/2)`), from which
-`exists_odd_mul_isIntegral_A_sq_div_two` is proved. Only T4 (`isRoot_preΨ'_x`) is left.
+`exists_odd_mul_isIntegral_A_sq_div_two` is proved. All of T1–T8 is proved: `exists_odd_mul_isIntegral_A_sq_div_two` is sorry-free.
 Order: T1, T3, T2, T7a–b, then T6, T7c, T8 (with T4 + T5 as one stated lemma), T5, then T4 (shared with `A_eq`: T4a is also needed in §3.2).
 
 ### Breakdown of `A_eq` (identity (K), §3)

@@ -399,6 +399,156 @@ theorem exists_Q_const {v : ℂ} (hv : v ∉ squareLattice.lattice) (T : ℂ) :
     (fun z l hl => Fq_add_lattice v T z hl) hord
   exact ⟨c, fun u hu h1 h2 => hc u (analyticAt_Fq hu h1 h2)⟩
 
+/-- The defect `F(u; v, T)` of identity (Q). -/
+noncomputable def Dq (T u v : ℂ) : ℂ :=
+  (℘[squareLattice] (u + v) - T) * (℘[squareLattice] (u - v) - T) *
+      (℘[squareLattice] u - ℘[squareLattice] v) ^ 2 -
+    ((℘[squareLattice] u - ℘[squareLattice] v) ^ 2 * T ^ 2
+      - 2 * (℘[squareLattice] u + ℘[squareLattice] v) *
+          (℘[squareLattice] u * ℘[squareLattice] v - 1) * T
+      + (℘[squareLattice] u * ℘[squareLattice] v + 1) ^ 2)
+
+theorem Dq_symm (T u v : ℂ) : Dq T u v = Dq T v u := by
+  have e1 : u - v = -(v - u) := by ring
+  simp only [Dq, add_comm u v, e1, squareLattice.weierstrassP_neg]
+  ring
+
+theorem coords_mem {a b : ℝ}
+    (h : (a : ℂ) * varpi + b * (varpi * I) ∈ squareLattice.lattice) :
+    (∃ m : ℤ, a = m) ∧ ∃ n : ℤ, b = n := by
+  rw [PeriodPair.mem_lattice] at h
+  obtain ⟨m, n, e⟩ := h
+  rw [squareLattice_ω₁, squareLattice_ω₂] at e
+  have := coords_eq (a := (m : ℝ)) (b := (n : ℝ)) (c := a) (d := b) (by push_cast; exact e)
+  exact ⟨⟨m, this.1.symm⟩, ⟨n, this.2.symm⟩⟩
+
+theorem half_notMem {a b : ℝ} (ha : ¬ ∃ m : ℤ, a = m) :
+    (a : ℂ) * varpi + b * (varpi * I) ∉ squareLattice.lattice :=
+  fun h => ha (coords_mem h).1
+
+theorem half_notMem' {a b : ℝ} (hb : ¬ ∃ n : ℤ, b = n) :
+    (a : ℂ) * varpi + b * (varpi * I) ∉ squareLattice.lattice :=
+  fun h => hb (coords_mem h).2
+
+theorem not_int_half : ¬ ∃ m : ℤ, ((1 : ℝ) / 2) = m := by
+  rintro ⟨m, hm⟩
+  have h1 : (1 : ℝ) = 2 * m := by linarith
+  have h2 : (1 : ℤ) = 2 * m := by exact_mod_cast h1
+  omega
+
+theorem not_int_neg_half : ¬ ∃ m : ℤ, (-(1 : ℝ) / 2) = m := by
+  rintro ⟨m, hm⟩
+  have h1 : (-1 : ℝ) = 2 * m := by linarith
+  have h2 : (-1 : ℤ) = 2 * m := by exact_mod_cast h1
+  omega
+
+theorem Dq_half (T : ℂ) :
+    Dq T (varpi / 2) (varpi / 2 * I) = 0 := by
+  have hl2 : (varpi : ℂ) * I ∈ squareLattice.lattice := by
+    have := squareLattice.ω₂_mem_lattice
+    rwa [squareLattice_ω₂] at this
+  have p1 : ℘[squareLattice] (varpi / 2) = 1 := weierstrassP_half
+  have p2 : ℘[squareLattice] (varpi / 2 * I) = -1 := by
+    rw [mul_comm, weierstrassP_I_mul, p1]
+  have p3 : ℘[squareLattice] (varpi / 2 - varpi / 2 * I) = 0 := by
+    rw [← varpi_div_one_add_I]; exact weierstrassP_varpi_div_one_add_I
+  have p4 : ℘[squareLattice] (varpi / 2 + varpi / 2 * I) = 0 := by
+    have := squareLattice.weierstrassP_add_coe (varpi / 2 - varpi / 2 * I) ⟨_, hl2⟩
+    have e : varpi / 2 - varpi / 2 * I + ((⟨_, hl2⟩ : squareLattice.lattice) : ℂ)
+        = varpi / 2 + varpi / 2 * I := by simp only; ring
+    rw [e] at this
+    rw [this, p3]
+  simp only [Dq, p1, p2, p3, p4]
+  ring
+
+/-- **L6 core**: the defect vanishes. -/
+theorem Dq_eq_zero {u v : ℂ} (hu : u ∉ squareLattice.lattice) (hv : v ∉ squareLattice.lattice)
+    (huv : u + v ∉ squareLattice.lattice) (huv' : u - v ∉ squareLattice.lattice) (T : ℂ) :
+    Dq T u v = 0 := by
+  have hl1 : (varpi : ℂ) ∈ squareLattice.lattice := by
+    have := squareLattice.ω₁_mem_lattice
+    rwa [squareLattice_ω₁] at this
+  have hl2 : (varpi : ℂ) * I ∈ squareLattice.lattice := by
+    have := squareLattice.ω₂_mem_lattice
+    rwa [squareLattice_ω₂] at this
+  have c1 : (((1 : ℝ) / 2 : ℝ) : ℂ) * varpi + ((0 : ℝ) : ℂ) * (varpi * I) = varpi / 2 := by
+    push_cast; ring
+  have c2 : (((0 : ℝ)) : ℂ) * varpi + ((1 / 2 : ℝ) : ℂ) * (varpi * I) = varpi / 2 * I := by
+    push_cast; ring
+  have c3 : (((1 : ℝ) / 2 : ℝ) : ℂ) * varpi + ((1 / 2 : ℝ) : ℂ) * (varpi * I)
+      = varpi / 2 + varpi / 2 * I := by push_cast; ring
+  have c4 : (((1 : ℝ) / 2 : ℝ) : ℂ) * varpi + ((-1 / 2 : ℝ) : ℂ) * (varpi * I)
+      = varpi / 2 - varpi / 2 * I := by push_cast; ring
+  have n1 : (varpi : ℂ) / 2 ∉ squareLattice.lattice := by
+    rw [← c1]; exact half_notMem not_int_half
+  have n2 : (varpi : ℂ) / 2 * I ∉ squareLattice.lattice := by
+    rw [← c2]; exact half_notMem' (by simpa using not_int_half)
+  have n3 : (varpi : ℂ) / 2 + varpi / 2 * I ∉ squareLattice.lattice := by
+    rw [← c3]; exact half_notMem not_int_half
+  have n4 : (varpi : ℂ) / 2 - varpi / 2 * I ∉ squareLattice.lattice := by
+    rw [← c4]; exact half_notMem not_int_half
+  have hsub := fun {x y : ℂ} (hx : x ∈ squareLattice.lattice) (hy : y ∈ squareLattice.lattice) =>
+    sub_mem hx hy
+  -- Step A: the constant for `h₂` vanishes.
+  have hA : ∀ w : ℂ, w ∉ squareLattice.lattice → w + varpi / 2 * I ∉ squareLattice.lattice →
+      w - varpi / 2 * I ∉ squareLattice.lattice → Dq T w (varpi / 2 * I) = 0 := by
+    intro w hw h1 h2
+    obtain ⟨c, hc⟩ := exists_Q_const n2 T
+    have e1 := hc w hw h1 h2
+    have e2 := hc (varpi / 2) n1 n3 n4
+    have e0 := Dq_half T
+    simp only [Dq] at e0 ⊢
+    rw [e1, ← e2]; exact e0
+  have key : ∀ v : ℂ, v ∉ squareLattice.lattice → ∀ u : ℂ, u ∉ squareLattice.lattice →
+      u + v ∉ squareLattice.lattice → u - v ∉ squareLattice.lattice → Dq T u v = 0 := by
+    intro v hv u hu huv huv'
+    by_cases hcase : v + varpi / 2 * I ∉ squareLattice.lattice ∧
+        v - varpi / 2 * I ∉ squareLattice.lattice
+    · obtain ⟨h1, h2⟩ := hcase
+      obtain ⟨c, hc⟩ := exists_Q_const hv T
+      have e1 := hc u hu huv huv'
+      have hh : varpi / 2 * I + v ∉ squareLattice.lattice := by rwa [add_comm]
+      have hh' : varpi / 2 * I - v ∉ squareLattice.lattice := by
+        intro h; apply h2
+        have := neg_mem h
+        simpa using this
+      have e2 := hc (varpi / 2 * I) n2 hh hh'
+      have := hA v hv h1 h2
+      rw [Dq_symm] at this
+      simp only [Dq] at this ⊢
+      rw [e1, ← e2]; exact this
+    · have hl : v - varpi / 2 * I ∈ squareLattice.lattice := by
+        by_contra hn
+        apply hcase
+        refine ⟨?_, hn⟩
+        intro hm
+        apply hn
+        have := sub_mem hm hl2
+        have e : v + varpi / 2 * I - varpi * I = v - varpi / 2 * I := by ring
+        rwa [e] at this
+      set l : ℂ := v - varpi / 2 * I with hlv
+      have hvl : v = varpi / 2 * I + l := by rw [hlv]; ring
+      have q1 : ℘[squareLattice] v = ℘[squareLattice] (varpi / 2 * I) := by
+        rw [hvl]; exact squareLattice.weierstrassP_add_coe _ ⟨l, hl⟩
+      have q2 : ℘[squareLattice] (u + v) = ℘[squareLattice] (u + varpi / 2 * I) := by
+        have e : u + v = u + varpi / 2 * I + l := by rw [hvl]; ring
+        rw [e]; exact squareLattice.weierstrassP_add_coe _ ⟨l, hl⟩
+      have q3 : ℘[squareLattice] (u - v) = ℘[squareLattice] (u - varpi / 2 * I) := by
+        have e : u - v = u - varpi / 2 * I + (-l) := by rw [hvl]; ring
+        rw [e]; exact squareLattice.weierstrassP_add_coe _ ⟨-l, neg_mem hl⟩
+      have m1 : u + varpi / 2 * I ∉ squareLattice.lattice := by
+        intro h; apply huv'
+        have e : u - v = u + varpi / 2 * I - varpi * I - l := by rw [hvl]; ring
+        rw [e]; exact sub_mem (sub_mem h hl2) hl
+      have m2 : u - varpi / 2 * I ∉ squareLattice.lattice := by
+        intro h; apply huv
+        have e : u + v = u - varpi / 2 * I + varpi * I + l := by rw [hvl]; ring
+        rw [e]; exact add_mem (add_mem h hl2) hl
+      have := hA u hu m1 m2
+      simp only [Dq] at this ⊢
+      rw [q1, q2, q3]; exact this
+  exact key v hv u hu huv huv'
+
 /-- Identity (Q) (§5quater, L5–L6): for the square lattice,
 `(℘(u+v) − T)(℘(u−v) − T)(℘u − ℘v)² = Q(℘u, ℘v, T)`.
 To be proved by Liouville (roadmap T4a–T4e). -/
@@ -410,6 +560,8 @@ theorem weierstrassP_Q {u v : ℂ} (hu : u ∉ squareLattice.lattice) (hv : v �
         - 2 * (℘[squareLattice] u + ℘[squareLattice] v) *
             (℘[squareLattice] u * ℘[squareLattice] v - 1) * T
         + (℘[squareLattice] u * ℘[squareLattice] v + 1) ^ 2 := by
-  sorry
+  have := Dq_eq_zero hu hv huv huv' T
+  simp only [Dq] at this
+  linear_combination this
 
 end WeakBSD32a.TwistCentralValue

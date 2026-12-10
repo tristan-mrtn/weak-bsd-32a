@@ -12,7 +12,7 @@ and there are infinitely many such primes. The frozen main statement is written 
 
 ## Status
 
-**Not finished: 2 `sorry` remain.** The main theorem still depends on `sorryAx`.
+**Not finished: 1 `sorry` remains** (identity (K), `A_eq`). The main theorem still depends on `sorryAx`.
 
 | Piece | State | Lean | Notes |
 |---|---|---|---|
@@ -22,9 +22,10 @@ and there are infinitely many such primes. The frozen main statement is written 
 | Hecke relations, Gauss point count | proved | `Hecke.lean`, `Gauss.lean` | `docs/hecke-gauss.md` |
 | `℘` of the square lattice | proved | `SquareLattice.lean` | `docs/twist-central-value.md` §1 |
 | Mathlib's `LFunction` is the twisted series | proved | `LSeriesBridge.lean` | `docs/lseries-bridge.md` |
-| central value: identity (K), 2-adic estimate of `A` | 2 `sorry` | `TwistCentralValue.lean` | `docs/twist-central-value.md` |
+| central value: 2-adic estimate of `A` | proved | `TwoIntegral`, `DivisionValues`, `DivisionPolyChange`, `DivisionRoot`, `EllipticLiouville`, `WeierstrassQ` | §5bis–5quater |
+| central value: identity (K) | 1 `sorry` | `TwistCentralValue.lean` | `docs/twist-central-value.md` |
 
-`lake build` reports no warning except these 2 `sorry`. The list of what is left is in
+`lake build` reports no warning except this `sorry`. The list of what is left is in
 `docs/roadmap.md`; the history is in `journal.md`.
 
 ## Layout

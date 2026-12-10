@@ -140,4 +140,7 @@ identity (K).
   `c₂ + c₁u² = u⁴M`, so the function agrees near `0` with an analytic one).
 * **T4d proved**: `exists_Q_const` (L5, square lattice): the defect of (Q) is constant in `u`, by L1 with
   orders checked at analytic points, at `u₀ ± v ∈ Λ` (order `≥ 2` when `2v ∈ Λ`), and at `0` via L4.
-**Next.** T4e (L6): the constant is `0`, which proves `weierstrassP_Q`.
+* **T4e proved: identity (Q) holds** (`weierstrassP_Q`), so `exists_odd_mul_isIntegral_A_sq_div_two` is
+  sorry-free (standard axioms only) and listed in `Verify.lean`. The 2-adic side of §5bis is finished.
+**State.** 1 `sorry`: `A_eq` (identity (K)).
+**Next.** Break `A_eq` down (Eisenstein–Kronecker, §3).
