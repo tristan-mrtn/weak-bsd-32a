@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Tristan Martin (with Claude Code, Opus 5.5)
 -/
 import WeakBSD32a.Basic
+import WeakBSD32a.SquareLattice
 
 /-!
 # Integrality and parity of the central value of the twists `E_p`
@@ -18,7 +19,8 @@ The paper proof is in `docs/twist-central-value.md` (§ numbers below refer to i
 * `L(E_p, s)` is the Dirichlet series with coefficients `(p/n) aₙ` (§2), and `L(E_p, 1)` is the
   value at `1` of *any* entire function that agrees with it on `3/2 < re s` (it is unique).
   `exists_continuation` says there is one.
-* `ϖ = Γ(1/4)² / (2√(2π))`, and `℘` is the Weierstrass function of the lattice `ϖ ℤ[i]` (§1).
+* `℘` is the Weierstrass function of the lattice `ϖ ℤ[i]`, where `ϖ > 0` is normalised by
+  `g₂ = 4` (§1, `WeakBSD32a.SquareLattice`); classically `ϖ = Γ(1/4)² / (2√(2π))`.
 
 ## Strategy
 
@@ -38,27 +40,6 @@ open scoped PeriodPair
 namespace WeakBSD32a.TwistCentralValue
 
 /-! ### The objects -/
-
-/-- The lemniscate constant `ϖ = Γ(1/4)² / (2√(2π)) = 2.622…`. -/
-noncomputable def varpi : ℝ := Real.Gamma (1 / 4) ^ 2 / (2 * Real.sqrt (2 * Real.pi))
-
-theorem varpi_pos : 0 < varpi := by
-  unfold varpi
-  have := Real.Gamma_pos_of_pos (s := 1 / 4) (by norm_num)
-  have := Real.pi_pos
-  positivity
-
-/-- The square lattice `ϖ ℤ + ϖ i ℤ`. -/
-noncomputable def squareLattice : PeriodPair where
-  ω₁ := varpi
-  ω₂ := varpi * I
-  indep := by
-    refine LinearIndependent.pair_iff.2 fun s t h => ?_
-    have h0 := varpi_pos.ne'
-    have hre := congrArg re h
-    have him := congrArg im h
-    simp at hre him
-    exact ⟨hre.resolve_right h0, him.resolve_right h0⟩
 
 /-- The `n`-th coefficient of `L(E_p, s)`: `(p/n) aₙ`. -/
 def twistCoeff (p n : ℕ) : ℤ := jacobiSym p n * coeff n
@@ -80,18 +61,6 @@ noncomputable def A (p : ℕ) [NeZero p] : ℂ :=
     1 / (℘[squareLattice] ((β.1.val + β.2.val * I) * varpi / p) - I)
 
 /-! ### §1: the square lattice -/
-
-theorem g₂_squareLattice : squareLattice.g₂ = 4 := by
-  sorry
-
-theorem g₃_squareLattice : squareLattice.g₃ = 0 := by
-  sorry
-
-theorem weierstrassP_half : ℘[squareLattice] (varpi / 2) = 1 := by
-  sorry
-
-theorem weierstrassP_div_two_add_two_I : ℘[squareLattice] (varpi / (2 + 2 * I)) = I := by
-  sorry
 
 /-! ### §2–3: the `L`-function -/
 
