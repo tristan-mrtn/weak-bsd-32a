@@ -5,6 +5,7 @@ Authors: Tristan Martin (with Claude Code, Opus 5.5)
 -/
 import WeakBSD32a.Basic
 import WeakBSD32a.SquareLattice
+import WeakBSD32a.TwistContinuation
 
 /-!
 # Integrality and parity of the central value of the twists `E_p`
@@ -64,9 +65,11 @@ noncomputable def A (p : ℕ) [NeZero p] : ℂ :=
 
 /-! ### §2–3: the `L`-function -/
 
+/-- `WeakBSD32a.TwistContinuation`: `2p (2π)ˢ Λ(s) / Γ(s)`, with `Λ` the Mellin transform of a
+strong FE-pair of theta kernels. -/
 theorem exists_continuation (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
-    ∃ L, IsLFunction p L := by
-  sorry
+    ∃ L, IsLFunction p L :=
+  TwistContinuation.exists_continuation p Fact.out hp
 
 /-- The identity (K): `A = i (p(p+1)/4 + ε √p S)`. -/
 theorem A_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ} (hL : IsLFunction p L) :
