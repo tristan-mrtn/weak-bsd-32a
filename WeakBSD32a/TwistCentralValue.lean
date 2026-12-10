@@ -62,9 +62,6 @@ noncomputable def A (p : ℕ) [NeZero p] : ℂ :=
 
 /-! ### §1: the square lattice -/
 
-theorem weierstrassP_div_two_add_two_I : ℘[squareLattice] (varpi / (2 + 2 * I)) = I := by
-  sorry
-
 /-! ### §2–3: the `L`-function -/
 
 theorem exists_continuation (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :

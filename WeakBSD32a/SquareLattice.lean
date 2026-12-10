@@ -21,7 +21,8 @@ numerically (`scripts/`) but not needed here.
 * `G_eq_of_mul`, `weierstrassP_mul`: if `l ↦ c l` maps the lattice of `L` onto that of `L'`, then
   `G_n(L') = c⁻ⁿ G_n(L)` and `℘_{L'}(c z) = c⁻² ℘_L(z)`;
 * `g₂_squareLattice : g₂ = 4`, `g₃_squareLattice : g₃ = 0`;
-* `weierstrassP_I_mul : ℘(i z) = -℘(z)`.
+* `weierstrassP_I_mul : ℘(i z) = -℘(z)`;
+* `weierstrassP_half : ℘(ϖ/2) = 1`, `weierstrassP_div_two_add_two_I : ℘(ϖ/(2+2i)) = i`.
 -/
 
 open Complex
@@ -326,5 +327,183 @@ theorem weierstrassP_half : ℘[squareLattice] (varpi / 2) = 1 := by
     (by rw [hc']; norm_num)
 
 end Real
+
+/-! ### `℘(ϖ/(2+2i)) = i`
+
+Mathlib has no addition formula, so we split `ϖ ℤ[i]` into the two cosets of its index-2
+sublattice `(1+i) ϖ ℤ[i]`. This gives `℘(z) = ℘'(z) + ℘'(z - ϖ) - ℘'(ϖ)`, where `℘'` is the
+Weierstrass function of the sublattice, i.e. `℘'(w) = (2i)⁻¹ ℘(w/(1+i))`. At `z = ϖ/2`, together
+with `℘(ϖ/(1+i)) = 0`, this gives `℘(ϖ/(2+2i)) = i`. -/
+
+section Quarter
+
+open ComplexConjugate
+
+/-- Integer coordinates in the basis `ϖ, ϖ i` are unique. -/
+theorem coords_eq {a b c d : ℝ} (h : (a : ℂ) * varpi + b * (varpi * I) = c * varpi + d * (varpi * I)) :
+    a = c ∧ b = d := by
+  have hre := congrArg re h
+  have him := congrArg im h
+  simp at hre him
+  have h0 := varpi_pos.ne'
+  exact ⟨hre.resolve_right h0, him.resolve_right h0⟩
+
+/-- The sublattice `(1+i) ϖ ℤ[i]`. -/
+noncomputable def subLattice : PeriodPair where
+  ω₁ := (1 + I) * varpi
+  ω₂ := (1 + I) * (varpi * I)
+  indep := by
+    refine LinearIndependent.pair_iff.2 fun s t h => ?_
+    have h0 := varpi_pos
+    have hre := congrArg re h
+    have him := congrArg im h
+    simp at hre him
+    constructor <;> nlinarith [mul_pos h0 h0]
+
+theorem one_add_I_ne_zero : (1 + I : ℂ) ≠ 0 := by
+  intro h; simpa using congrArg im h
+
+theorem mem_subLattice (x : ℂ) :
+    x ∈ subLattice.lattice ↔ (1 + I)⁻¹ * x ∈ squareLattice.lattice := by
+  simp only [PeriodPair.mem_lattice, subLattice, squareLattice]
+  constructor
+  · rintro ⟨m, n, rfl⟩
+    exact ⟨m, n, by field_simp [one_add_I_ne_zero]⟩
+  · rintro ⟨m, n, e⟩
+    exact ⟨m, n, by rw [← mul_inv_cancel_left₀ one_add_I_ne_zero x, ← e]; ring⟩
+
+/-- The coordinates of a point of the sublattice. -/
+theorem mem_subLattice_iff' (x : ℂ) : x ∈ subLattice.lattice ↔
+    ∃ a b : ℤ, x = ((a - b : ℤ) : ℂ) * varpi + ((a + b : ℤ) : ℂ) * (varpi * I) := by
+  simp only [PeriodPair.mem_lattice, subLattice]
+  constructor
+  · rintro ⟨a, b, rfl⟩
+    exact ⟨a, b, by push_cast; linear_combination (b : ℂ) * varpi * I_sq⟩
+  · rintro ⟨a, b, rfl⟩
+    exact ⟨a, b, by push_cast; linear_combination (b : ℂ) * varpi * I_sq⟩
+
+theorem subLattice_le {x : ℂ} (hx : x ∈ subLattice.lattice) : x ∈ squareLattice.lattice := by
+  obtain ⟨a, b, rfl⟩ := (mem_subLattice_iff' x).1 hx
+  exact PeriodPair.mem_lattice.2 ⟨a - b, a + b, rfl⟩
+
+theorem varpi_mem_squareLattice : (varpi : ℂ) ∈ squareLattice.lattice :=
+  squareLattice.ω₁_mem_lattice
+
+/-- `ϖ ℤ[i]` is the union of the cosets `Λ'` and `ϖ + Λ'` of the sublattice `Λ'`. -/
+noncomputable def cosetEquiv : subLattice.lattice ⊕ subLattice.lattice ≃ squareLattice.lattice :=
+  Equiv.ofBijective
+    (Sum.elim (fun m => ⟨m, subLattice_le m.2⟩)
+      (fun m => ⟨m + varpi, add_mem (subLattice_le m.2) varpi_mem_squareLattice⟩)) <| by
+    have key : ∀ m m' : subLattice.lattice, (m : ℂ) ≠ m' + varpi := by
+      rintro ⟨m, hm⟩ ⟨m', hm'⟩ e
+      obtain ⟨a, b, rfl⟩ := (mem_subLattice_iff' m).1 hm
+      obtain ⟨c, d, rfl⟩ := (mem_subLattice_iff' m').1 hm'
+      have := coords_eq (a := (a - b : ℤ)) (b := (a + b : ℤ)) (c := (c - d : ℤ) + 1)
+        (d := (c + d : ℤ)) (by push_cast at e ⊢; linear_combination e)
+      have h1 : a - b = c - d + 1 := by exact_mod_cast this.1
+      have h2 : a + b = c + d := by exact_mod_cast this.2
+      omega
+    constructor
+    · rintro (m | m) (m' | m') e <;> simp only [Sum.elim_inl, Sum.elim_inr, Subtype.mk.injEq] at e
+      · exact congrArg _ (Subtype.ext e)
+      · exact absurd e (key m m')
+      · exact absurd e.symm (key m' m)
+      · exact congrArg _ (Subtype.ext (add_right_cancel e))
+    · rintro ⟨x, hx⟩
+      obtain ⟨m, n, rfl⟩ := PeriodPair.mem_lattice.1 hx
+      simp only [squareLattice] at *
+      obtain ⟨k, hk⟩ | ⟨k, hk⟩ := Int.even_or_odd (m + n)
+      · refine ⟨Sum.inl ⟨_, (mem_subLattice_iff' _).2 ⟨k, k - m, rfl⟩⟩, Subtype.ext ?_⟩
+        simp only [Sum.elim_inl]
+        congr 2 <;> [congr 1; congr 2] <;> omega
+      · refine ⟨Sum.inr ⟨_, (mem_subLattice_iff' _).2 ⟨k, k - m + 1, rfl⟩⟩, Subtype.ext ?_⟩
+        simp only [Sum.elim_inr]
+        have h1 : k - (k - m + 1) = m - 1 := by ring
+        have h2 : k + (k - m + 1) = n := by omega
+        rw [h1, h2]
+        push_cast
+        ring
+
+/-- `℘(z) = ℘'(z) + ℘'(z - ϖ) - ℘'(ϖ)`, with `℘'` the Weierstrass function of the sublattice. -/
+theorem weierstrassP_eq_subLattice (z : ℂ) :
+    ℘[squareLattice] z = ℘[subLattice] z + (℘[subLattice] (z - varpi) - ℘[subLattice] varpi) := by
+  have h := (cosetEquiv.hasSum_iff).2 (squareLattice.hasSum_weierstrassP z)
+  refine h.unique (HasSum.sum ?_ ?_)
+  · convert subLattice.hasSum_weierstrassP z using 1
+    ext m
+    rfl
+  · rw [← subLattice.weierstrassP_neg varpi]
+    convert (subLattice.hasSum_weierstrassP (z - varpi)).sub
+      (subLattice.hasSum_weierstrassP (-varpi)) using 1
+    ext m
+    change 1 / (z - (m + varpi)) ^ 2 - 1 / ((m : ℂ) + varpi) ^ 2 = _
+    ring
+
+/-- `℘'(w) = (2i)⁻¹ ℘(w/(1+i))`. -/
+theorem weierstrassP_subLattice (w : ℂ) :
+    ℘[subLattice] w = (2 * I)⁻¹ * ℘[squareLattice] (w / (1 + I)) := by
+  have h := weierstrassP_mul one_add_I_ne_zero mem_subLattice (w / (1 + I))
+  rw [mul_div_cancel₀ _ one_add_I_ne_zero] at h
+  rw [h]
+  congr 2
+  linear_combination I_sq
+
+/-- `ϖ/(1+i) = ϖ/2 - ϖ i/2`, a half-period. -/
+theorem varpi_div_one_add_I : (varpi : ℂ) / (1 + I) = varpi / 2 - varpi / 2 * I := by
+  rw [div_eq_iff one_add_I_ne_zero]
+  linear_combination (varpi : ℂ) / 2 * I_sq
+
+theorem weierstrassP_varpi_div_one_add_I : ℘[squareLattice] (varpi / (1 + I)) = 0 := by
+  rw [varpi_div_one_add_I]
+  set w : ℂ := varpi / 2 - varpi / 2 * I
+  have hnot : w ∉ squareLattice.lattice := by
+    intro h
+    obtain ⟨m, n, e⟩ := PeriodPair.mem_lattice.1 h
+    have := coords_eq (a := m) (b := n) (c := 1 / 2) (d := -1 / 2)
+      (by simp only [squareLattice, w] at e; push_cast; linear_combination e)
+    have h1 : (2 : ℝ) * m = 1 := by linarith [this.1]
+    have h2 : (2 * m : ℤ) = 1 := by exact_mod_cast h1
+    omega
+  -- `℘'(w) = 0`
+  have hd : ℘'[squareLattice] w = 0 := by
+    have h := squareLattice.derivWeierstrassP_add_coe (-w)
+      ⟨varpi - varpi * I, PeriodPair.mem_lattice.2 ⟨1, -1, by simp [squareLattice]; ring⟩⟩
+    rw [squareLattice.derivWeierstrassP_neg, show -w + (varpi - varpi * I : ℂ) = w by
+      simp only [w]; ring] at h
+    linear_combination h / 2
+  -- `℘(w)` is purely imaginary: `conj w = i w`
+  have hc : conj w = I * w := by
+    simp only [w, map_sub, map_div₀, map_mul, conj_ofReal, conj_I, map_ofNat]
+    linear_combination (varpi : ℂ) / 2 * I_sq
+  have hre : (℘[squareLattice] w).re = 0 := by
+    have h := weierstrassP_conj w
+    rw [hc, weierstrassP_I_mul] at h
+    have := congrArg re h
+    simp at this
+    linarith
+  have hode := squareLattice.derivWeierstrassP_sq w hnot
+  rw [hd, g₂_squareLattice, g₃_squareLattice, sub_zero] at hode
+  have hroot : ℘[squareLattice] w * (℘[squareLattice] w - 1) * (℘[squareLattice] w + 1) = 0 := by
+    linear_combination -hode / 4
+  rcases mul_eq_zero.1 hroot with h | h
+  · rcases mul_eq_zero.1 h with h | h
+    · exact h
+    · have := congrArg re (sub_eq_zero.1 h); simp [hre] at this
+  · have := congrArg re (eq_neg_of_add_eq_zero_left h); simp [hre] at this
+
+/-- `℘(ϖ/(2+2i)) = i` (§1.2). -/
+theorem weierstrassP_div_two_add_two_I : ℘[squareLattice] (varpi / (2 + 2 * I)) = I := by
+  have h := weierstrassP_eq_subLattice (varpi / 2)
+  rw [weierstrassP_half, show (varpi : ℂ) / 2 - varpi = -(varpi / 2) by ring,
+    subLattice.weierstrassP_neg, weierstrassP_subLattice, weierstrassP_subLattice varpi,
+    weierstrassP_varpi_div_one_add_I,
+    show (varpi : ℂ) / 2 / (1 + I) = varpi / (2 + 2 * I) by
+      rw [div_div]; ring_nf] at h
+  have hI : (2 * I)⁻¹ = -I / 2 := by
+    exact inv_eq_of_mul_eq_one_right (by linear_combination -I_sq)
+  rw [hI] at h
+  linear_combination (-I) * h + (℘[squareLattice] (varpi / (2 + 2 * I))) * I_sq
+
+end Quarter
 
 end WeakBSD32a.TwistCentralValue
