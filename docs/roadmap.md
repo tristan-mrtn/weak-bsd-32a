@@ -1,0 +1,69 @@
+# Roadmap: weak BSD for infinitely many curves
+
+## Target
+
+For every prime `p ≡ 3 (mod 8)`, the curve `E_p : y² = x³ − p²x` satisfies
+
+* `L(E_p, 1) ≠ 0` (analytic rank 0), and
+* `E_p(ℚ)` is finite (algebraic rank 0),
+
+and there are infinitely many such primes. So the weak Birch–Swinnerton-Dyer statement
+"`L(E, 1) ≠ 0` and `rank E(ℚ) = 0`" holds for an infinite family of pairwise non-isomorphic
+curves. `L` is Mathlib's `WeierstrassCurve.LFunction` (an Euler product built from point counts
+modulo primes), and `L(E_p, 1)` is the value at `1` of any entire function equal to its
+`L`-series on `3/2 < re s`.
+
+Every piece is classical. As far as we found, no formal proof of such a family exists: Lean
+projects on BSD treat single curves or general Selmer machinery.
+
+## The three pieces
+
+### A. `L(E_p, 1) ≠ 0` (analytic)
+
+From `docs/twist-central-value.md`: `√p · L(E_p, 1) / ϖ` is an odd integer when
+`p ≡ 3 (mod 8)`, hence nonzero. Lean: `WeakBSD32a/TwistCentralValue.lean`. Remaining bridges:
+
+1. Mathlib's coefficients equal ours: for a good prime `ℓ`,
+   `ℓ + 1 − #E_p(𝔽_ℓ) = (p/ℓ) a_ℓ`, which is Gauss's count of points on `y² = x³ − Dx` (Jacobi
+   sums in `ℤ[i]`). At the bad primes `2` and `p`, the reduction is additive, so the Euler
+   factor is `1`, as in `twistCoeff`. This needs a minimal model and the reduction type.
+2. Continuation (`exists_continuation`): the twisted theta series, as already done for `E`
+   in `FEPair.lean`.
+
+### B. `E_p(ℚ)` finite (algebraic)
+
+For `p ≡ 3 (mod 8)`, `E_p(ℚ) = {O, (0,0), (p,0), (−p,0)}`: `p` is not a congruent number
+(Genocchi 1855, Nagell 1929). In modern terms, the 2-Selmer group has rank 2 = `dim E[2]`
+(Evink–Top–Top, arXiv:2105.01450), so the rank is 0 and `Ш[2] = 0`.
+
+Two possible routes:
+
+* **Elementary.** Write `x = m/e²`. Then `n² = m(m − pe²)(m + pe²)`; split by gcds; each case
+  gives a quartic that is impossible mod 8 or mod `p`, or that admits an infinite descent.
+  The work is self-contained and runs on Mathlib's `Affine.Point`.
+* **Via M. Stoll's `EllipticCurves`** (github.com/MichaelStollBayreuth/EllipticCurves). It is
+  `sorry`-free and has Mordell–Weil and explicit 2-descent with a Selmer rank bound
+  (`pow_rank_le_card_of_range_μ_le`). It is built on Lean `v4.37.0-rc2` and a newer Mathlib,
+  so it is **incompatible with this project's pinned toolchain** (`v4.36.0`, Mathlib
+  `fc4f59e`). Using it means upgrading the toolchain: a decision for later.
+
+### C. Infinitely many primes `p ≡ 3 (mod 8)`
+
+Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
+(`Mathlib/NumberTheory/LSeries/PrimesInAP.lean`).
+
+## Order of work
+
+1. State the final theorem with all pieces as `sorry` (`WeakBSD32a/InfiniteFamily.lean`) and
+   prove C.
+2. A: the algebraic deduction from (K), rationality and `A²/2` integral; then the `℘` facts.
+3. B: elementary descent, unless the toolchain is upgraded.
+4. A: the bridge to Mathlib's `LFunction`, and the continuation.
+5. Hardest, last: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates (§5).
+
+## Sources
+
+* M. J. Razar, Amer. J. Math. 96 (1974) 104–126.
+* B. J. Birch, H. P. F. Swinnerton-Dyer, Crelle 218 (1965) 79–108.
+* J. Evink, J. Top, J. Top, *A remark on prime (non)congruent numbers*, arXiv:2105.01450.
+* M. Stoll, `EllipticCurves` (Lean 4), github.com/MichaelStollBayreuth/EllipticCurves.
