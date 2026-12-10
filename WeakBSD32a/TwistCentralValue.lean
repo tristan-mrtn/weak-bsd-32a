@@ -67,13 +67,293 @@ theorem exists_continuation (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
     ∃ L, IsLFunction p L :=
   TwistContinuation.exists_continuation p Fact.out hp
 
+/-! ### K15: assembly -/
+
+/-- `R(a/p − 1/4, b/p + 1/4)` for `β = (a, b)`. -/
+noncomputable def FR (p : ℕ) (β : ZMod p × ZMod p) : ℝ :=
+  R ((β.1.val : ℝ) / p - 1 / 4) ((β.2.val : ℝ) / p + 1 / 4)
+
+/-- `R(a/p + 1/4, b/p − 1/4)` for `β = (a, b)`. -/
+noncomputable def GR (p : ℕ) (β : ZMod p × ZMod p) : ℝ :=
+  R ((β.1.val : ℝ) / p + 1 / 4) ((β.2.val : ℝ) / p - 1 / 4)
+
+private lemma neg_val_div (p : ℕ) [NeZero p] (c : ZMod p) :
+    ∃ k : ℤ, ((-c).val : ℝ) / p = -((c.val : ℝ) / p) + k := by
+  have hp : (p : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne p
+  by_cases h : c = 0
+  · exact ⟨0, by simp [h]⟩
+  · refine ⟨1, ?_⟩
+    rw [ZMod.neg_val, ite_eq_right_iff.2 (fun h' => absurd h' h), Nat.cast_sub (ZMod.val_lt _).le]
+    push_cast
+    field_simp
+    ring
+
+private lemma GR_neg (p : ℕ) [NeZero p] (β : ZMod p × ZMod p) : GR p (-β) = -FR p β := by
+  obtain ⟨k, hk⟩ := neg_val_div p β.1
+  obtain ⟨l, hl⟩ := neg_val_div p β.2
+  unfold GR FR
+  simp only [Prod.fst_neg, Prod.snd_neg]
+  rw [hk, hl]
+  have e1 : -((β.1.val : ℝ) / p) + k + 1 / 4 = -((β.1.val : ℝ) / p - 1 / 4) + (k : ℝ) := by ring
+  have e2 : -((β.2.val : ℝ) / p) + l - 1 / 4 = -((β.2.val : ℝ) / p + 1 / 4) + (l : ℝ) := by ring
+  rw [e1, e2, R_add_int_left, R_add_int_right, R_neg_neg]
+
+private lemma sum_GR_eq (p : ℕ) [NeZero p] :
+    ∑ β ∈ squares p, GR p β = -∑ β ∈ squares p, FR p β := by
+  rw [← Finset.sum_neg_distrib]
+  refine (Finset.sum_equiv (Equiv.neg (ZMod p × ZMod p)) ?_ ?_).symm
+  · intro β
+    simp [squares]
+  · intro β _
+    simp only [Equiv.neg_apply]
+    rw [GR_neg]
+
+private lemma sub_quarter_notInt (p : ℕ) (hp : p % 4 = 3) (a : ℕ) (m : ℤ) :
+    (a : ℝ) / p - 1 / 4 ≠ m := by
+  intro h
+  have hp0 : (p : ℝ) ≠ 0 := by
+    have : 0 < p := by omega
+    exact_mod_cast this.ne'
+  have h1 : (4 * (a : ℝ) - p) = 4 * (p * m) := by
+    field_simp at h
+    linarith
+  have h2 : (4 * (a : ℤ) - p) = 4 * (p * m) := by exact_mod_cast h1
+  generalize (p : ℤ) * m = q at h2
+  omega
+
+private lemma add_quarter_notInt (p : ℕ) (hp : p % 4 = 3) (a : ℕ) (m : ℤ) :
+    (a : ℝ) / p + 1 / 4 ≠ m := by
+  intro h
+  have hp0 : (p : ℝ) ≠ 0 := by
+    have : 0 < p := by omega
+    exact_mod_cast this.ne'
+  have h1 : (4 * (a : ℝ) + p) = 4 * (p * m) := by
+    field_simp at h
+    linarith
+  have h2 : (4 * (a : ℤ) + p) = 4 * (p * m) := by exact_mod_cast h1
+  generalize (p : ℤ) * m = q at h2
+  omega
+
+private lemma re_term (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {C : ℂ}
+    (hC : ∀ z : ℂ, z ∉ squareLattice.lattice → z - varpi / (2 + 2 * I) ∉ squareLattice.lattice →
+      z + varpi / (2 + 2 * I) ∉ squareLattice.lattice →
+      1 / (℘[squareLattice] z - I) =
+        (1 + I) / (4 * varpi) *
+          (cotZ (z / varpi - 1 / (2 + 2 * I)) - cotZ (z / varpi + 1 / (2 + 2 * I))) + C)
+    {β : ZMod p × ZMod p} (hβ : β ∈ squares p) :
+    ((1 / (x p β - I)) / ((1 + I) / (4 * varpi))).re = FR p β - GR p β + varpi := by
+  have hp0 : (p : ℂ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
+  have hv : (varpi : ℂ) ≠ 0 := varpi_ne_zero
+  have hnz : β ≠ 0 := fun h => by subst h; exact zero_notMem_squares p hp hβ
+  have hc1 : (1 + I) / (4 * (varpi : ℂ)) ≠ 0 :=
+    div_ne_zero one_add_I_ne_zero (mul_ne_zero (by norm_num) hv)
+  have h22 : (2 + 2 * I : ℂ) ≠ 0 := by
+    intro h; have := congrArg Complex.re h; simp at this
+  have hu : (1 : ℂ) / (2 + 2 * I) = ((1 / 4 : ℝ) : ℂ) + ((-1 / 4 : ℝ) : ℂ) * I := by
+    rw [div_eq_iff h22]; push_cast; ring_nf; simp only [I_sq]; ring
+  have hz : ((β.1.val + β.2.val * I) * varpi / p : ℂ)
+      = (((β.1.val : ℝ) / p : ℝ) : ℂ) * varpi + (((β.2.val : ℝ) / p : ℝ) : ℂ) * (varpi * I) := by
+    push_cast; ring
+  have hz1 : ((β.1.val + β.2.val * I) * varpi / p : ℂ) - varpi / (2 + 2 * I)
+      = ((((β.1.val : ℝ) / p - 1 / 4 : ℝ)) : ℂ) * varpi
+        + ((((β.2.val : ℝ) / p + 1 / 4 : ℝ)) : ℂ) * (varpi * I) := by
+    rw [z1_eq]; push_cast; ring
+  have hz2 : ((β.1.val + β.2.val * I) * varpi / p : ℂ) + varpi / (2 + 2 * I)
+      = ((((β.1.val : ℝ) / p + 1 / 4 : ℝ)) : ℂ) * varpi
+        + ((((β.2.val : ℝ) / p - 1 / 4 : ℝ)) : ℂ) * (varpi * I) := by
+    rw [z1_eq]; push_cast; ring
+  have h0 : ((β.1.val + β.2.val * I) * varpi / p : ℂ) ∉ squareLattice.lattice := by
+    rw [hz]
+    refine coords_notMem ?_
+    by_contra hcon
+    push Not at hcon
+    obtain ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ := hcon
+    apply hnz
+    have hpp : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+    have ha : β.1.val = 0 := by
+      have h1 : (β.1.val : ℝ) = p * m := by field_simp at hm; linarith
+      have h2 : (0 : ℝ) ≤ β.1.val := Nat.cast_nonneg _
+      have h3 : (β.1.val : ℝ) < p := by exact_mod_cast ZMod.val_lt β.1
+      have h4 : (0 : ℝ) ≤ m := by
+        by_contra hneg; push Not at hneg; nlinarith
+      have h5 : (m : ℝ) < 1 := by
+        by_contra hneg; push Not at hneg; nlinarith
+      have h6 : m = 0 := by
+        have : (0 : ℤ) ≤ m := by exact_mod_cast h4
+        have : m < 1 := by exact_mod_cast h5
+        omega
+      rw [h6] at h1
+      exact_mod_cast (by simpa using h1 : (β.1.val : ℝ) = 0)
+    have hb : β.2.val = 0 := by
+      have h1 : (β.2.val : ℝ) = p * n := by field_simp at hn; linarith
+      have h2 : (0 : ℝ) ≤ β.2.val := Nat.cast_nonneg _
+      have h3 : (β.2.val : ℝ) < p := by exact_mod_cast ZMod.val_lt β.2
+      have h4 : (0 : ℝ) ≤ n := by
+        by_contra hneg; push Not at hneg; nlinarith
+      have h5 : (n : ℝ) < 1 := by
+        by_contra hneg; push Not at hneg; nlinarith
+      have h6 : n = 0 := by
+        have : (0 : ℤ) ≤ n := by exact_mod_cast h4
+        have : n < 1 := by exact_mod_cast h5
+        omega
+      rw [h6] at h1
+      exact_mod_cast (by simpa using h1 : (β.2.val : ℝ) = 0)
+    exact Prod.ext ((ZMod.val_eq_zero _).1 ha) ((ZMod.val_eq_zero _).1 hb)
+  have h1 : ((β.1.val + β.2.val * I) * varpi / p : ℂ) - varpi / (2 + 2 * I)
+      ∉ squareLattice.lattice := by
+    rw [hz1]
+    exact coords_notMem (Or.inl (sub_quarter_notInt p hp _))
+  have h2 : ((β.1.val + β.2.val * I) * varpi / p : ℂ) + varpi / (2 + 2 * I)
+      ∉ squareLattice.lattice := by
+    rw [hz2]
+    exact coords_notMem (Or.inl (add_quarter_notInt p hp _))
+  rw [x_eq, hC _ h0 h1 h2, add_div, mul_div_cancel_left₀ _ hc1, Complex.add_re,
+    re_const_div_eq hC, Complex.sub_re]
+  have ea : ((β.1.val + β.2.val * I) * varpi / p : ℂ) / varpi - 1 / (2 + 2 * I)
+      = ((((β.1.val : ℝ) / p - 1 / 4 : ℝ)) : ℂ)
+        + ((((β.2.val : ℝ) / p + 1 / 4 : ℝ)) : ℂ) * I := by
+    rw [hu]; push_cast; field_simp; ring
+  have eb : ((β.1.val + β.2.val * I) * varpi / p : ℂ) / varpi + 1 / (2 + 2 * I)
+      = ((((β.1.val : ℝ) / p + 1 / 4 : ℝ)) : ℂ)
+        + ((((β.2.val : ℝ) / p - 1 / 4 : ℝ)) : ℂ) * I := by
+    rw [hu]; push_cast; field_simp; ring
+  rw [ea, eb, ← R_eq, ← R_eq]
+  unfold FR GR
+  ring
+
+private lemma psi_eq_neg_one (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {β : ZMod p × ZMod p}
+    (h0 : β ≠ 0) (hn : β ∉ squares p) : psi p β = -1 := by
+  have h3 : psi p β ≠ 1 := fun h => hn ((psi_eq_one_iff p hp β).mp h)
+  have h4 : psi p β ≠ 0 := fun h => h0 ((psi_eq_zero_iff p hp β).mp h)
+  rw [psi_eq_char] at h3 h4 ⊢
+  have := quadraticChar_dichotomy (F := ZMod p) (a := β.1 ^ 2 + β.2 ^ 2)
+    (fun h => h4 (by rw [h]; simp))
+  rcases this with h | h
+  · exact absurd h h3
+  · exact h
+
+private lemma sum_squares_FR (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
+    ∑ β ∈ squares p, FR p β =
+      (p + 1) * varpi / 4 + (1 / 2) * ∑ β : ZMod p × ZMod p, (psi p β : ℝ) * FR p β := by
+  have hsq0 : squares p ⊆ Finset.univ.erase (0 : ZMod p × ZMod p) := fun β hβ =>
+    Finset.mem_erase.2 ⟨fun h => by subst h; exact zero_notMem_squares p hp hβ, Finset.mem_univ _⟩
+  have h1 : ∑ β ∈ squares p, (1 + (psi p β : ℝ)) / 2 * FR p β =
+      ∑ β ∈ Finset.univ.erase (0 : ZMod p × ZMod p), (1 + (psi p β : ℝ)) / 2 * FR p β := by
+    refine Finset.sum_subset hsq0 ?_
+    intro β hβ hn
+    rw [psi_eq_neg_one p hp (Finset.mem_erase.1 hβ).1 hn]
+    simp
+  have h2 : ∑ β ∈ squares p, FR p β = ∑ β ∈ squares p, (1 + (psi p β : ℝ)) / 2 * FR p β := by
+    refine Finset.sum_congr rfl fun β hβ => ?_
+    rw [(psi_eq_one_iff p hp β).2 hβ]
+    push_cast
+    ring
+  have h3 : ∀ β : ZMod p × ZMod p, (1 + (psi p β : ℝ)) / 2 * FR p β =
+      (1 / 2) * FR p β + (1 / 2) * ((psi p β : ℝ) * FR p β) := fun β => by ring
+  have hS : ∑ β ∈ Finset.univ.erase (0 : ZMod p × ZMod p), FR p β = (p + 1) * varpi / 2 :=
+    sum_R_ne_zero p hp
+  have hψ0 : ((psi p (0 : ZMod p × ZMod p) : ℤ) : ℝ) * FR p 0 = 0 := by
+    rw [(psi_eq_zero_iff p hp 0).2 rfl]; simp
+  have hE := Finset.sum_erase (Finset.univ : Finset (ZMod p × ZMod p))
+    (f := fun β => (psi p β : ℝ) * FR p β) hψ0
+  rw [h2, h1]
+  simp only [h3, Finset.sum_add_distrib, ← Finset.mul_sum]
+  rw [hS, hE]
+  ring
+
+private lemma card_squares_real (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
+    (2 * (squares p).card : ℝ) = (p : ℝ) ^ 2 - 1 := by
+  have h := card_squares p hp
+  have hodd : p % 2 = 1 := by omega
+  have h1 : 1 ≤ p ^ 2 := Nat.one_le_pow _ _ (Fact.out : p.Prime).pos
+  have h2 : p ^ 2 % 2 = 1 := by rw [Nat.pow_mod, hodd]
+  have h3 : 2 * (squares p).card = p ^ 2 - 1 := by omega
+  have h4 : ((2 * (squares p).card : ℕ) : ℝ) = ((p ^ 2 - 1 : ℕ) : ℝ) := by rw [h3]
+  rw [Nat.cast_sub h1] at h4
+  push_cast at h4
+  exact h4
+
 /-- Roadmap K15 (assembly, `docs/twist-central-value.md` §3bis.3): `A = i (p(p+1)/4 + ε √p S)`,
 from K1–K14 (`exists_inv_weierstrassP_sub_I_eq`, `re_const_div_eq`, `conj_A`, `sum_R_ne_zero`,
 `L_one_eq_sum_R`, `sum_weight_R_eq`, `psi_eq_one_iff`, `card_squares`, `sum_psi`). -/
 theorem A_eq_assembly (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ}
     (hL : IsLFunction p L) :
     A p = I * (p * (p + 1) / 4 + (-1) ^ ((p + 1) / 4) * Real.sqrt p * centralValue p L) := by
-  sorry
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  have hp0 : (p : ℂ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
+  have h1pI : (1 + I : ℂ) ≠ 0 := one_add_I_ne_zero
+  have hv : (varpi : ℂ) ≠ 0 := varpi_ne_zero
+  obtain ⟨C, hC⟩ := exists_inv_weierstrassP_sub_I_eq
+  have hc1 : (1 + I) / (4 * (varpi : ℂ)) ≠ 0 :=
+    div_ne_zero one_add_I_ne_zero (mul_ne_zero (by norm_num) hv)
+  -- real part of `A / c₁`
+  have hRe : (A p / ((1 + I) / (4 * varpi))).re =
+      ∑ β ∈ squares p, FR p β - ∑ β ∈ squares p, GR p β + (squares p).card * varpi := by
+    rw [A_eq_sum, Finset.sum_div, Complex.re_sum,
+      Finset.sum_congr rfl (fun β hβ => re_term p hp hC hβ), Finset.sum_add_distrib,
+      Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
+  rw [sum_GR_eq, sub_neg_eq_add, ← two_mul] at hRe
+  -- `A` is purely imaginary
+  have hAre : (A p).re = 0 := by
+    have := congrArg Complex.re (conj_A p)
+    simp at this
+    linarith
+  have hA : A p = I * ((A p).im : ℂ) := by
+    apply Complex.ext <;> simp [hAre]
+  have hAc : A p / ((1 + I) / (4 * varpi)) = ((2 * varpi * (A p).im : ℝ) : ℂ) * (1 + I) := by
+    conv_lhs => rw [hA]
+    field_simp
+    push_cast
+    linear_combination (-(2 : ℂ) * varpi * ((A p).im : ℂ)) * I_sq
+  rw [hAc] at hRe
+  simp at hRe
+  -- the `L`-value
+  have hK13 := L_one_eq_sum_R p hp hL.1 hL.2
+  have hK14 := sum_weight_R_eq p hp
+  have hW : (4 * p : ℂ) * L 1 =
+      ((2 * (-1) ^ ((p + 1) / 4) * ∑ β : ZMod p × ZMod p, (psi p β : ℝ) * FR p β : ℝ) : ℂ) := by
+    change _ = 2 * _ * ∑ β : ZMod p × ZMod p, (psi p β : ℝ) * FR p β at hK14
+    rw [← hK14, hK13]
+    push_cast
+    field_simp
+  have hε : (((-1 : ℝ) ^ ((p + 1) / 4) : ℝ) : ℂ) ^ 2 = 1 := by
+    push_cast
+    rw [← pow_mul, mul_comm, pow_mul]; norm_num
+  have hSF := sum_squares_FR p hp
+  have hN := card_squares_real p hp
+  have hsq : (Real.sqrt p : ℂ) * Real.sqrt p = p := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _)]; simp
+  unfold centralValue
+  set ε : ℂ := (((-1 : ℝ) ^ ((p + 1) / 4) : ℝ) : ℂ) with hεdef
+  set T : ℝ := ∑ β : ZMod p × ZMod p, (psi p β : ℝ) * FR p β with hT
+  have hεc : ((-1 : ℂ)) ^ ((p + 1) / 4) = ε := by simp [hεdef]
+  rw [hεc]
+  push_cast at hW
+  rw [hεc] at hW
+  have hRe' : (2 * (varpi : ℂ) * (A p).im) =
+      2 * (((p : ℂ) + 1) * varpi / 4 + (1 / 2) * (T : ℂ)) + ((p : ℂ) ^ 2 - 1) / 2 * varpi := by
+    have := congrArg (fun r : ℝ => (r : ℂ)) hRe
+    rw [hSF] at this
+    push_cast at this
+    have hN' : ((squares p).card : ℂ) = ((p : ℂ) ^ 2 - 1) / 2 := by
+      have := congrArg (fun r : ℝ => (r : ℂ)) hN
+      push_cast at this
+      linear_combination this / 2
+    rw [hN'] at this
+    linear_combination this
+  have hT' : (T : ℂ) = 2 * p * ε * L 1 := by
+    linear_combination (-(ε / 2)) * hW + (-(T : ℂ)) * hε
+  have e1 : ε * Real.sqrt p * (Real.sqrt p * L 1 / varpi) = ε * p * L 1 / varpi := by
+    rw [← hsq]; ring
+  rw [e1, hA]
+  congr 1
+  apply mul_left_cancel₀ (show (2 * (varpi : ℂ)) ≠ 0 from mul_ne_zero two_ne_zero hv)
+  have e2 : 2 * (varpi : ℂ) * ((p : ℂ) * (p + 1) / 4 + ε * p * L 1 / varpi) =
+      varpi * p * (p + 1) / 2 + 2 * ε * p * L 1 := by
+    field_simp
+    ring
+  rw [e2]
+  linear_combination hRe' + hT'
 
 /-- The identity (K): `A = i (p(p+1)/4 + ε √p S)`. -/
 theorem A_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ} (hL : IsLFunction p L) :

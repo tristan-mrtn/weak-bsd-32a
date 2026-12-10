@@ -133,7 +133,7 @@ no Kronecker limit formula; every identity checked by `scripts/check_A_eq_plan.p
 | K12 | `∫₀^∞ oddKernel a (Xt) evenKernel b (Yt) dt = (2/X) Σ_{n≥1, m∈ℤ} sin(2πna) e^{−2πn|m+b|√(Y/X)}` for `b ∉ ℤ` (FE of the odd kernel only, K11, `integral_tsum_of_summable_integral_norm`) | medium | done (`TwistValue.lean`) |
 | K13 | `L(1) = (1/4p) Σ_{i,j<p} wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))` (K10, K12 with `ρ = 1/2`, split `m` even/odd, K3) | small–medium | done (`TwistValue.lean`) |
 | K14 | (a) the sum of K13 is `2ε Σ_β ψ(β) R(β/p − u₁)` (classes mod `4p`, `γ = 4β − p(1−i)`, weight `εψ(β)` by `jacobiSym.at_two`); (b) `#squares = (p²−1)/2`, `Σ ψ = 0` | medium | done (`TwistValue.lean`) |
-| K15 | assembly: `A = (i/2ϖ) Re(A/c₁)` (K8), `Re(A/c₁) = 2Σ_sq R(β/p − u₁) + Nϖ`, split `[ψ = 1] = (1+ψ)/2` (K9, K13, K14), `√p² = p` | small–medium | todo |
+| K15 | assembly: `A = (i/2ϖ) Re(A/c₁)` (K8), `Re(A/c₁) = 2Σ_sq R(β/p − u₁) + Nϖ`, split `[ψ = 1] = (1+ψ)/2` (K9, K13, K14), `√p² = p` | small–medium | done (`TwistCentralValue.lean`) |
 
 Order: K4, K1–K3, K5–K8 (the `F`-side), K11, K12, K10, K13 (the `L`-side), K9, K14, K15. Rough total
 1100–1600 lines; hardest K1 and K14.

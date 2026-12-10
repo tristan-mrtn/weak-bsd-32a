@@ -191,3 +191,6 @@ identity (K).
 * **K14 proved**: `TwistValue.lean` is sorry-free (weight `w(4x−p, 4y+p) = εψ` via `legendreSym.at_two`;
   `Σψ = 0` by multiplication by a non-square norm; `#squares = (p²−1)/2`). **State.** 1 `sorry`: K15
   `A_eq_assembly`. **Next.** K15.
+* **K15 proved: identity (K) holds** (`A_eq_assembly`, `A_eq`). No `sorry` left in the project; `lake build`
+  has no warning; `check_axioms.sh` reports `infinite_setOf_weakBSDRankZero` and `centralValue_ne_zero` as
+  standard-axioms-only. **Next.** Move them to `Verify.lean`, clean up docstrings, README.
