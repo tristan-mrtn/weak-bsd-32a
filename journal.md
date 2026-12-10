@@ -168,3 +168,6 @@ identity (K).
 * **K1 proved** (`CotSeries.lean`): tail bound via `cot_pi_eq_exp_ratio`, analyticity off `ℤ[i]` by
   `differentiableOn_tsum_of_summable_norm` on strips, meromorphy, residue `1` at `0` (`dslope`),
   `1`-periodicity, oddness, `conj`. **State.** 23 `sorry`. **Next.** K2, K3.
+* **K2, K3 proved** (`CotSeries.lean`): quasi-period by telescoping partial sums; `R` periodic, odd,
+  even in `y`; Fourier expansion `hasSum_R` (`HasSum.prod_fiberwise`, `HasSum.nat_add_neg`).
+  **State.** 17 `sorry`. **Next.** K4, K9.

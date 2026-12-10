@@ -397,9 +397,81 @@ theorem cotZ_conj (u : ℂ) : cotZ (starRingEnd ℂ u) = starRingEnd ℂ (cotZ u
     show starRingEnd ℂ u - (n + 1) * I = starRingEnd ℂ (u + (n + 1) * I) by simp [sub_eq_add_neg],
     cotPi_conj, cotPi_conj, add_comm]
 
+lemma tendsto_cotPi_add_nat_I (w : ℂ) :
+    Filter.Tendsto (fun N : ℕ => cotPi (w + (N : ℂ) * I)) Filter.atTop (nhds (-(π * I))) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hpos : (0 : ℝ) ≤ 2 * π / (1 - Real.exp (-(2 * π))) := by
+    have : Real.exp (-(2 * π)) < 1 := by
+      rw [Real.exp_lt_one_iff]; have := Real.pi_pos; linarith
+    have := Real.pi_pos
+    positivity
+  have hlim : Filter.Tendsto (fun N : ℕ =>
+      2 * π / (1 - Real.exp (-(2 * π))) * Real.exp (-(2 * π * (w.im + N)))) Filter.atTop
+      (nhds 0) := by
+    have h1 : Filter.Tendsto (fun N : ℕ => 2 * π * (w.im + N)) Filter.atTop Filter.atTop := by
+      have := Real.pi_pos
+      refine Filter.Tendsto.const_mul_atTop (by positivity) ?_
+      exact Filter.tendsto_atTop_add_const_left _ _ tendsto_natCast_atTop_atTop
+    have := (Real.tendsto_exp_neg_atTop_nhds_zero.comp h1).const_mul
+      (2 * π / (1 - Real.exp (-(2 * π))))
+    simpa using this
+  refine squeeze_zero' (Filter.Eventually.of_forall fun _ => norm_nonneg _) ?_ hlim
+  filter_upwards [Filter.eventually_ge_atTop (⌈1 - w.im⌉₊)] with N hN
+  have h1 : 1 - w.im ≤ N := (Nat.le_ceil _).trans (by exact_mod_cast hN)
+  have := norm_cotPi_add_pi_I_le (w := w + (N : ℂ) * I) (by simp; linarith)
+  rw [sub_neg_eq_add]
+  refine this.trans (le_of_eq ?_)
+  simp
+  ring
+
+lemma tendsto_cotPi_sub_nat_I (u : ℂ) :
+    Filter.Tendsto (fun N : ℕ => cotPi (u - (N : ℂ) * I)) Filter.atTop (nhds (π * I)) := by
+  have := (tendsto_cotPi_add_nat_I (-u)).neg
+  rw [neg_neg] at this
+  refine this.congr fun N => ?_
+  rw [← cotPi_neg]
+  congr 1
+  ring
+
+lemma partial_cotZ (u : ℂ) (N : ℕ) :
+    cotPi (u + I) + ∑ n ∈ Finset.range N, cotTerm (u + I) n =
+      cotPi u + ∑ n ∈ Finset.range N, cotTerm u n +
+        cotPi (u + ((N : ℂ) + 1) * I) - cotPi (u - (N : ℂ) * I) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, Finset.sum_range_succ, ← add_assoc, ih]
+    unfold cotTerm
+    rw [show u + I + ((N : ℂ) + 1) * I = u + (((N + 1 : ℕ) : ℂ) + 1) * I by push_cast; ring,
+      show u + I - ((N : ℂ) + 1) * I = u - (N : ℂ) * I by ring,
+      show u - ((N + 1 : ℕ) : ℂ) * I = u - ((N : ℂ) + 1) * I by push_cast; ring,
+      show u + (((N : ℂ)) + 1) * I = u + ((N : ℂ) + 1) * I from rfl]
+    push_cast
+    ring
+
+lemma tendsto_partial_cotZ (u : ℂ) :
+    Filter.Tendsto (fun N : ℕ => cotPi u + ∑ n ∈ Finset.range N, cotTerm u n) Filter.atTop
+      (nhds (cotZ u)) := by
+  obtain ⟨M, hM⟩ := exists_strip u
+  have hs : Summable fun n : ℕ => cotTerm u n :=
+    (summable_nat_add_iff M).1 (summable_cotTerm hM.le)
+  rw [cotZ_eq']
+  exact hs.hasSum.tendsto_sum_nat.const_add _
+
 /-- Roadmap K2: the quasi-period `cotZ (u + i) = cotZ u − 2πi`. -/
 theorem cotZ_add_I (u : ℂ) : cotZ (u + I) = cotZ u - 2 * π * I := by
-  sorry
+  have h1 := tendsto_partial_cotZ (u + I)
+  have h2 := (((tendsto_partial_cotZ u).add
+    (tendsto_cotPi_add_nat_I (u + I))).sub (tendsto_cotPi_sub_nat_I u))
+  have h3 : Filter.Tendsto (fun N : ℕ => cotPi (u + I) + ∑ n ∈ Finset.range N, cotTerm (u + I) n)
+      Filter.atTop (nhds (cotZ u + -(π * I) - π * I)) := by
+    refine h2.congr fun N => ?_
+    have := partial_cotZ u N
+    rw [show u + ((N : ℂ) + 1) * I = u + I + (N : ℂ) * I by ring] at this
+    exact this.symm
+  have := tendsto_nhds_unique h1 h3
+  rw [this]
+  ring
 
 /-- The real part `R x y := Re cotZ (x + yi)`. -/
 noncomputable def R (x y : ℝ) : ℝ := (cotZ ((x : ℂ) + y * I)).re
@@ -410,19 +482,156 @@ theorem R_eq (x y : ℝ) : R x y = (cotZ ((x : ℂ) + y * I)).re := by
 
 /-- Roadmap K3(a): `R` is `1`-periodic in `x`. -/
 theorem R_add_one_left (x y : ℝ) : R (x + 1) y = R x y := by
-  sorry
+  unfold R
+  rw [show (((x + 1 : ℝ)) : ℂ) + y * I = ((x : ℂ) + y * I) + 1 by push_cast; ring, cotZ_add_one]
 
 /-- Roadmap K3(a): `R` is `1`-periodic in `y`. -/
 theorem R_add_one_right (x y : ℝ) : R x (y + 1) = R x y := by
-  sorry
+  unfold R
+  rw [show (x : ℂ) + ((y + 1 : ℝ) : ℂ) * I = ((x : ℂ) + y * I) + I by push_cast; ring,
+    cotZ_add_I]
+  simp
 
 /-- Roadmap K3(a): `R` is odd. -/
 theorem R_neg_neg (x y : ℝ) : R (-x) (-y) = -R x y := by
-  sorry
+  unfold R
+  rw [show (((-x : ℝ)) : ℂ) + ((-y : ℝ) : ℂ) * I = -((x : ℂ) + y * I) by push_cast; ring,
+    cotZ_neg]
+  simp
 
 /-- Roadmap K3(a): `R` is even in `y`. -/
 theorem R_neg_right (x y : ℝ) : R x (-y) = R x y := by
-  sorry
+  unfold R
+  rw [show (x : ℂ) + ((-y : ℝ) : ℂ) * I = starRingEnd ℂ ((x : ℂ) + y * I) by simp,
+    cotZ_conj]
+  simp
+
+lemma hasSum_re_cotPi_pos (x : ℝ) {t : ℝ} (ht : 0 < t) :
+    HasSum (fun k : ℕ => 2 * π * Real.sin (2 * π * ((k : ℝ) + 1) * x) *
+      Real.exp (-(2 * π * ((k : ℝ) + 1) * t))) (cotPi ((x : ℂ) + t * I)).re := by
+  set w : ℂ := (x : ℂ) + t * I with hw
+  have hwim : 0 < w.im := by simp [hw, ht]
+  set q : ℂ := Complex.exp (2 * π * I * w) with hq
+  have hqn : ‖q‖ < 1 := UpperHalfPlane.norm_exp_two_pi_I_lt_one ⟨w, hwim⟩
+  have hgeo : HasSum (fun n : ℕ => q ^ n) (1 - q)⁻¹ := hasSum_geometric_of_norm_lt_one hqn
+  have hgeo1 : HasSum (fun k : ℕ => q ^ (k + 1)) ((1 - q)⁻¹ - 1) := by
+    have := (hasSum_nat_add_iff' 1).2 hgeo
+    simpa using this
+  have hcot : cotPi w = -(π * I) + (-(2 * π * I)) * ((1 - q)⁻¹ - 1) := by
+    have h := pi_mul_cot_pi_q_exp ⟨w, hwim⟩
+    have h' : cotPi w = π * I - 2 * π * I * ∑' n : ℕ, q ^ n := h
+    rw [h', hgeo.tsum_eq]
+    ring
+  have h2 := hgeo1.mul_left (-(2 * π * I))
+  have hre := Complex.reCLM.hasSum h2
+  simp only [Complex.reCLM_apply] at hre
+  have hval : (cotPi w).re = (-(2 * π * I) * ((1 - q)⁻¹ - 1)).re := by
+    rw [hcot]; simp
+  rw [hval]
+  convert hre using 1
+  funext k
+  have hqk : q ^ (k + 1) = Complex.exp ((((k : ℂ) + 1) * (2 * π * I * w))) := by
+    rw [hq, ← Complex.exp_nat_mul]
+    push_cast
+    ring_nf
+  rw [hqk]
+  have hre' : ((-(2 * π * I) * Complex.exp (((k : ℂ) + 1) * (2 * π * I * w)))).re =
+      2 * π * (Complex.exp (((k : ℂ) + 1) * (2 * π * I * w))).im := by
+    simp [Complex.mul_re, Complex.mul_im]
+  rw [hre', Complex.exp_im]
+  have e1 : ((((k : ℂ) + 1) * (2 * π * I * w))).re = -(2 * π * ((k : ℝ) + 1) * t) := by
+    simp [hw, Complex.mul_re, Complex.mul_im]
+    ring
+  have e2 : ((((k : ℂ) + 1) * (2 * π * I * w))).im = 2 * π * ((k : ℝ) + 1) * x := by
+    simp [hw, Complex.mul_re, Complex.mul_im]
+    ring
+  rw [e1, e2]
+  ring
+
+lemma hasSum_re_cotPi (x : ℝ) {t : ℝ} (ht : t ≠ 0) :
+    HasSum (fun k : ℕ => 2 * π * Real.sin (2 * π * ((k : ℝ) + 1) * x) *
+      Real.exp (-(2 * π * ((k : ℝ) + 1) * |t|))) (cotPi ((x : ℂ) + t * I)).re := by
+  rcases lt_or_gt_of_ne ht with h | h
+  · have := hasSum_re_cotPi_pos x (neg_pos.2 h)
+    rw [abs_of_neg h]
+    have e : cotPi ((x : ℂ) + t * I) = starRingEnd ℂ (cotPi ((x : ℂ) + ((-t : ℝ) : ℂ) * I)) := by
+      rw [← cotPi_conj]; congr 1; simp
+    rw [e, Complex.conj_re]; exact this
+  · rw [abs_of_pos h]; exact hasSum_re_cotPi_pos x h
+
+lemma exists_delta {y : ℝ} (hy : ∀ m : ℤ, y ≠ m) : ∃ δ : ℝ, 0 < δ ∧ ∀ m : ℤ, δ ≤ |y + m| := by
+  have hf0 : 0 < Int.fract y := by
+    refine lt_of_le_of_ne (Int.fract_nonneg y) fun h => hy ⌊y⌋ ?_
+    have := Int.self_sub_floor y
+    linarith
+  have hf1 := Int.fract_lt_one y
+  refine ⟨min (Int.fract y) (1 - Int.fract y), lt_min hf0 (by linarith), fun m => ?_⟩
+  have hfl : Int.fract y = y - ⌊y⌋ := (Int.self_sub_floor y).symm
+  by_cases hj : 0 ≤ ⌊y⌋ + m
+  · have : (0 : ℝ) ≤ ((⌊y⌋ + m : ℤ) : ℝ) := by exact_mod_cast hj
+    push_cast at this
+    exact (min_le_left _ _).trans (by
+      refine le_trans ?_ (le_abs_self _); linarith)
+  · have : ((⌊y⌋ + m : ℤ) : ℝ) ≤ -1 := by exact_mod_cast (by omega : ⌊y⌋ + m ≤ -1)
+    push_cast at this
+    exact (min_le_right _ _).trans (by
+      refine le_trans ?_ (neg_le_abs _); linarith)
+
+lemma summable_exp_abs_int (y : ℝ) : Summable fun m : ℤ => Real.exp (-(2 * π * |y + m|)) := by
+  have hr : Real.exp (-(2 * π)) < 1 := by
+    rw [Real.exp_lt_one_iff]; have := Real.pi_pos; linarith
+  have hb : ∀ m : ℤ, Real.exp (-(2 * π * |y + m|)) ≤
+      Real.exp (2 * π * |y|) * Real.exp (-(2 * π)) ^ m.natAbs := by
+    intro m
+    rw [← Real.exp_nat_mul, ← Real.exp_add]
+    apply Real.exp_le_exp.2
+    have h1 : (m.natAbs : ℝ) = |(m : ℝ)| := by
+      rw [← Int.cast_abs, Int.abs_eq_natAbs]; simp
+    have h2 : |(m : ℝ)| ≤ |y + m| + |y| := by
+      have := abs_sub (y + m) y
+      simpa [abs_sub_comm] using this
+    have := Real.pi_pos
+    rw [h1]
+    nlinarith
+  have hs : Summable fun n : ℕ => Real.exp (2 * π * |y|) * Real.exp (-(2 * π)) ^ n :=
+    (summable_geometric_of_lt_one (Real.exp_pos _).le hr).mul_left _
+  refine Summable.of_nat_of_neg ?_ ?_
+  · exact Summable.of_nonneg_of_le (fun _ => (Real.exp_pos _).le) (fun n => by
+      simpa using hb n) hs
+  · exact Summable.of_nonneg_of_le (fun _ => (Real.exp_pos _).le) (fun n => by
+      simpa using hb (-n)) hs
+
+lemma summable_R_family {x y : ℝ} (hy : ∀ m : ℤ, y ≠ m) :
+    Summable (fun q : ℤ × ℕ =>
+      2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * x) *
+        Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |y + q.1|))) := by
+  obtain ⟨δ, hδ, hδ'⟩ := exists_delta hy
+  have hr : Real.exp (-(2 * π * δ)) < 1 := by
+    rw [Real.exp_lt_one_iff]; have := Real.pi_pos; nlinarith
+  have hg : Summable fun k : ℕ => Real.exp (-(2 * π * δ)) ^ k :=
+    summable_geometric_of_lt_one (Real.exp_pos _).le hr
+  have hprod := ((summable_exp_abs_int y).mul_of_nonneg hg (fun _ => (Real.exp_pos _).le)
+    (fun _ => pow_nonneg (Real.exp_pos _).le _)).mul_left (2 * π)
+  refine Summable.of_norm_bounded hprod fun q => ?_
+  obtain ⟨m, k⟩ := q
+  simp only
+  have hpi := Real.pi_pos
+  rw [norm_mul, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le,
+    Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * π)]
+  have hs := Real.abs_sin_le_one (2 * π * ((k : ℝ) + 1) * x)
+  have hexp : Real.exp (-(2 * π * ((k : ℝ) + 1) * |y + m|)) ≤
+      Real.exp (-(2 * π * |y + m|)) * Real.exp (-(2 * π * δ)) ^ k := by
+    rw [← Real.exp_nat_mul, ← Real.exp_add]
+    apply Real.exp_le_exp.2
+    have := hδ' m
+    have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    nlinarith [mul_nonneg hk (sub_nonneg.2 this)]
+  rw [Real.norm_eq_abs]
+  calc 2 * π * |Real.sin (2 * π * ((k : ℝ) + 1) * x)| *
+        Real.exp (-(2 * π * ((k : ℝ) + 1) * |y + m|))
+      ≤ 2 * π * 1 * (Real.exp (-(2 * π * |y + m|)) * Real.exp (-(2 * π * δ)) ^ k) := by
+        gcongr
+    _ = _ := by ring
 
 /-- Roadmap K3(b): for `y ∉ ℤ`, `R(x, y) = ∑_{m ∈ ℤ} ∑_{n ≥ 1} 2π sin(2πnx) e^{−2πn|y+m|}`
 (absolutely summable family). -/
@@ -430,7 +639,35 @@ theorem hasSum_R {x y : ℝ} (hy : ∀ m : ℤ, y ≠ m) :
     HasSum (fun q : ℤ × ℕ =>
       2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * x) *
         Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |y + q.1|))) (R x y) := by
-  sorry
+  have hsum := summable_R_family (x := x) hy
+  set f : ℤ → ℝ := fun m => (cotPi ((x : ℂ) + ((y + m : ℝ) : ℂ) * I)).re with hf
+  have hfib : ∀ m : ℤ, HasSum (fun k : ℕ => 2 * π * Real.sin (2 * π * ((k : ℝ) + 1) * x) *
+      Real.exp (-(2 * π * ((k : ℝ) + 1) * |y + m|))) (f m) := fun m =>
+    hasSum_re_cotPi x (fun h => hy (-m) (by push_cast; linarith))
+  have hF : HasSum f (∑' q : ℤ × ℕ, 2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * x) *
+      Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |y + q.1|))) := hsum.hasSum.prod_fiberwise hfib
+  have h2 := (hasSum_nat_add_iff' 1).2 hF.nat_add_neg
+  have hterm : ∀ n : ℕ, (cotTerm ((x : ℂ) + y * I) n).re = f ((n + 1 : ℕ) : ℤ) + f (-((n + 1 : ℕ) : ℤ)) := by
+    intro n
+    simp only [hf, cotTerm, Complex.add_re]
+    rw [show ((x : ℂ) + y * I + (n + 1) * I) = (x : ℂ) + ((y + (((n + 1 : ℕ) : ℤ) : ℝ) : ℝ) : ℂ) * I by
+        push_cast; ring,
+      show ((x : ℂ) + y * I - (n + 1) * I) = (x : ℂ) + ((y + ((-((n + 1 : ℕ) : ℤ) : ℤ) : ℝ) : ℝ) : ℂ) * I by
+        push_cast; ring]
+  obtain ⟨M, hM⟩ := exists_strip ((x : ℂ) + y * I)
+  have hs : Summable fun n : ℕ => cotTerm ((x : ℂ) + y * I) n :=
+    (summable_nat_add_iff M).1 (summable_cotTerm hM.le)
+  have h3 := Complex.reCLM.hasSum hs.hasSum
+  simp only [Complex.reCLM_apply, hterm] at h3
+  have h4 := h3.unique (by simpa using h2)
+  have hR : R x y = f 0 + (∑' n : ℕ, cotTerm ((x : ℂ) + y * I) n).re := by
+    rw [R_eq, cotZ_eq', Complex.add_re]
+    simp [hf]
+  have h5 : R x y = ∑' q : ℤ × ℕ, 2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * x) *
+      Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |y + q.1|)) := by
+    rw [hR, h4]; simp
+  rw [h5]
+  exact hsum.hasSum
 
 /-- Roadmap K4: simple poles. If `φ z₀ = 0` and `φ'(z₀) ≠ 0`, then `g/φ − g(z₀)/(φ'(z₀)(z − z₀))`
 has order `≥ 0` at `z₀`. -/
