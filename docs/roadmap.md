@@ -58,7 +58,7 @@ Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
    prove C.
 2. A: **done**, the algebraic deduction from (K), rationality and `A²/2` integral; the `℘` facts `g₂ = 4`, `g₃ = 0`, `℘(iz) = -℘(z)`, `℘(ϖ/2) = 1`, `℘(ϖ/(2+2i)) = i` are **done** (`WeakBSD32a/SquareLattice.lean`; the last one by splitting `ϖℤ[i]` into the cosets of `(1+i)ϖℤ[i]`, since Mathlib has no addition formula).
 3. B: **done**, `finite_point` is sorry-free: an explicit 2-isogeny descent on `den x` (`docs/descent.md`, `WeakBSD32a/Descent.lean`), with no group law and no Mordell–Weil.
-4. A: the bridge to Mathlib's `LFunction`, and the continuation.
+4. A: the bridge to Mathlib's `LFunction`: **assembled** (`WeakBSD32a/LSeriesBridge.lean`, `docs/lseries-bridge.md`); the twist `a_ℓ(E_p) = (p/ℓ) a_ℓ(E)` is proved; local factors, Gauss and Hecke remain. Then the continuation.
 5. Hardest, last: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates (§5).
 
 ## Sources

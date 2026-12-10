@@ -4,6 +4,7 @@ import WeakBSD32a.Positivity
 import WeakBSD32a.Dirichlet
 import WeakBSD32a.LOne
 import WeakBSD32a.TwistCentralValue
+import WeakBSD32a.LSeriesBridge
 import WeakBSD32a.InfiniteFamily
 import WeakBSD32a.SquareLattice
 import WeakBSD32a.Descent
