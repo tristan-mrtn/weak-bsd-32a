@@ -133,4 +133,7 @@ identity (K).
   is proved from identity (Q), stated as `weierstrassP_Q` (`WeierstrassQ.lean`, `sorry`; checked
   numerically to `10⁻⁴⁰`).
 **State.** 2 `sorry`: `A_eq`, `weierstrassP_Q`. The 2-adic side depends only on (Q).
-**Next.** (Q) by Liouville: T4a–T4e.
+* **T4a, T4b proved** (`EllipticLiouville.lean`): `exists_eq_const_of_periodic` (meromorphic, `Λ`-periodic,
+  order `≥ 0` everywhere ⇒ constant where analytic), `apply_eq_apply_of_periodic`,
+  `eventually_derivWeierstrassP_ne_zero`, `deriv_derivWeierstrassP` (`℘'' = 6℘² − g₂/2`).
+**Next.** T4c (pole removal at `0`), T4d (L5), T4e (L6).
