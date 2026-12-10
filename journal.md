@@ -186,3 +186,5 @@ identity (K).
 * **K12 proved** (`TwistValue.lean`): the mixed integral as a double series (`oddKernel_functional_equation`,
   `hasSum_nat_sinKernel`, `hasSum_int_evenKernel`, K11, `hasSum_integral_of_summable_integral_norm`).
   **State.** 6 `sorry`. **Next.** K13, K14.
+* **K13 proved** (`TwistValue.lean`): `L(1) = (1/4p) Σ wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))` (K10, K12 with
+  `X = 16p²`, `Y = 4p²`, even/odd split of `m` against K3). **State.** 5 `sorry`. **Next.** K14.

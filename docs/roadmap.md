@@ -131,7 +131,7 @@ no Kronecker limit formula; every identity checked by `scripts/check_A_eq_plan.p
 | K10 | `IsLFunction p L → L 1 = 4πp ∫₀^∞ θ_p` (identity theorem, `IsStrongFEPair.Λ_eq`; expose the witness of `exists_continuation`) | small | done (`TwistValue.lean`) |
 | K11 | `∫₀^∞ t^{−3/2} e^{−B/t − At} dt = √(π/B) e^{−2√(AB)}` (`s ↦ 1/s`, `v = √s − 1/√s`, `integral_gaussian`; not in Mathlib) | medium | done (`TwistValue.lean`) |
 | K12 | `∫₀^∞ oddKernel a (Xt) evenKernel b (Yt) dt = (2/X) Σ_{n≥1, m∈ℤ} sin(2πna) e^{−2πn|m+b|√(Y/X)}` for `b ∉ ℤ` (FE of the odd kernel only, K11, `integral_tsum_of_summable_integral_norm`) | medium | done (`TwistValue.lean`) |
-| K13 | `L(1) = (1/4p) Σ_{i,j<p} wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))` (K10, K12 with `ρ = 1/2`, split `m` even/odd, K3) | small–medium | todo |
+| K13 | `L(1) = (1/4p) Σ_{i,j<p} wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))` (K10, K12 with `ρ = 1/2`, split `m` even/odd, K3) | small–medium | done (`TwistValue.lean`) |
 | K14 | (a) the sum of K13 is `2ε Σ_β ψ(β) R(β/p − u₁)` (classes mod `4p`, `γ = 4β − p(1−i)`, weight `εψ(β)` by `jacobiSym.at_two`); (b) `#squares = (p²−1)/2`, `Σ ψ = 0` | medium | todo |
 | K15 | assembly: `A = (i/2ϖ) Re(A/c₁)` (K8), `Re(A/c₁) = 2Σ_sq R(β/p − u₁) + Nϖ`, split `[ψ = 1] = (1+ψ)/2` (K9, K13, K14), `√p² = p` | small–medium | todo |
 

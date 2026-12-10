@@ -500,6 +500,98 @@ theorem integral_oddKernel_mul_evenKernel (a b : ℝ) (hb : ∀ m : ℤ, b ≠ m
   simp_rw [hintval] at h1
   exact h1.unique (hS.hasSum.mul_left (2 / X))
 
+lemma hasSum_R_split {a b : ℝ} (hb0 : 0 < b) (hb1 : b < 1) :
+    HasSum (fun q : ℤ × ℕ => 2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * a) *
+      Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |(q.1 : ℝ) + b| * (1 / 2))))
+      (R a (b / 2) + R a ((b + 1) / 2)) := by
+  have hne : ∀ y : ℝ, 0 < y → y < 1 → ∀ m : ℤ, y ≠ m := by
+    intro y h0 h1 m h
+    rcases le_or_gt m 0 with hm | hm
+    · have : (m : ℝ) ≤ 0 := by exact_mod_cast hm
+      linarith
+    · have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+      linarith
+  set G : ℤ × ℕ → ℝ := fun q => 2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * a) *
+      Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |(q.1 : ℝ) + b| * (1 / 2))) with hG
+  have hE := hasSum_R (x := a) (hne (b / 2) (by linarith) (by linarith))
+  have hO := hasSum_R (x := a) (hne ((b + 1) / 2) (by linarith) (by linarith))
+  let gE : ℤ × ℕ → ℤ × ℕ := fun q => (2 * q.1, q.2)
+  let gO : ℤ × ℕ → ℤ × ℕ := fun q => (2 * q.1 + 1, q.2)
+  have iE : Function.Injective gE := by
+    intro x y h; simp only [gE, Prod.mk.injEq] at h; ext <;> omega
+  have iO : Function.Injective gO := by
+    intro x y h; simp only [gO, Prod.mk.injEq] at h; ext <;> omega
+  have hE' : HasSum (Set.indicator (Set.range gE) G) (R a (b / 2)) := by
+    rw [← iE.hasSum_iff (fun x hx => Set.indicator_of_notMem hx _)]
+    refine hE.congr_fun ?_
+    rintro ⟨m, n⟩
+    rw [Function.comp_apply, Set.indicator_of_mem (Set.mem_range_self (f := gE) (m, n))]
+    have : |(((2 * m : ℤ) : ℝ)) + b| * (1 / 2) = |b / 2 + m| := by
+      rw [show (((2 * m : ℤ) : ℝ)) + b = 2 * (b / 2 + m) by push_cast; ring, abs_mul,
+        abs_of_pos (two_pos : (0 : ℝ) < 2)]
+      ring
+    simp only [gE, hG]
+    rw [mul_assoc (2 * π * ((n : ℝ) + 1)), this]
+  have hO' : HasSum (Set.indicator (Set.range gO) G) (R a ((b + 1) / 2)) := by
+    rw [← iO.hasSum_iff (fun x hx => Set.indicator_of_notMem hx _)]
+    refine hO.congr_fun ?_
+    rintro ⟨m, n⟩
+    rw [Function.comp_apply, Set.indicator_of_mem (Set.mem_range_self (f := gO) (m, n))]
+    have : |(((2 * m + 1 : ℤ) : ℝ)) + b| * (1 / 2) = |(b + 1) / 2 + m| := by
+      rw [show (((2 * m + 1 : ℤ) : ℝ)) + b = 2 * ((b + 1) / 2 + m) by push_cast; ring, abs_mul,
+        abs_of_pos (two_pos : (0 : ℝ) < 2)]
+      ring
+    simp only [gO, hG]
+    rw [mul_assoc (2 * π * ((n : ℝ) + 1)), this]
+  refine (hE'.add hO').congr_fun ?_
+  rintro ⟨m, n⟩
+  rcases Int.even_or_odd' m with ⟨k, rfl | rfl⟩
+  · rw [Set.indicator_of_mem (⟨(k, n), rfl⟩ : (2 * k, n) ∈ Set.range gE), Set.indicator_of_notMem, add_zero]
+    rintro ⟨⟨k', n'⟩, h⟩
+    simp only [gO, Prod.mk.injEq] at h
+    omega
+  · have hm : (2 * k + 1, n) ∈ Set.range gO := ⟨(k, n), rfl⟩
+    rw [Set.indicator_of_mem hm (f := G), Set.indicator_of_notMem, zero_add]
+    rintro ⟨⟨k', n'⟩, h⟩
+    simp only [gE, Prod.mk.injEq] at h
+    omega
+
+open MeasureTheory in
+lemma integral_term_eq_R {p : ℕ} (hp : 0 < p) {a b : ℝ} (hb0 : 0 < b) (hb1 : b < 1) :
+    IntegrableOn (fun t : ℝ => oddKernel (a : UnitAddCircle) (16 * (p : ℝ) ^ 2 * t) *
+      evenKernel (b : UnitAddCircle) (4 * (p : ℝ) ^ 2 * t)) (Ioi 0) ∧
+    ∫ t in Ioi (0 : ℝ), oddKernel (a : UnitAddCircle) (16 * (p : ℝ) ^ 2 * t) *
+      evenKernel (b : UnitAddCircle) (4 * (p : ℝ) ^ 2 * t) =
+    1 / (16 * (p : ℝ) ^ 2 * π) * (R a (b / 2) + R a ((b + 1) / 2)) := by
+  have hp' : (0 : ℝ) < p := by exact_mod_cast hp
+  have hb : ∀ m : ℤ, b ≠ m := by
+    intro m h
+    rcases le_or_gt m 0 with hm | hm
+    · have : (m : ℝ) ≤ 0 := by exact_mod_cast hm
+      linarith
+    · have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+      linarith
+  obtain ⟨h1, -, h3⟩ := integral_oddKernel_mul_evenKernel a b hb
+    (X := 16 * (p : ℝ) ^ 2) (Y := 4 * (p : ℝ) ^ 2) (by positivity) (by positivity)
+  refine ⟨h1, ?_⟩
+  rw [h3]
+  have hsq : Real.sqrt (4 * (p : ℝ) ^ 2 / (16 * (p : ℝ) ^ 2)) = 1 / 2 := by
+    rw [show 4 * (p : ℝ) ^ 2 / (16 * (p : ℝ) ^ 2) = (1 / 2) ^ 2 by field_simp; norm_num]
+    exact Real.sqrt_sq (by norm_num)
+  rw [hsq]
+  have hs := hasSum_R_split (a := a) hb0 hb1
+  have hs' := (Equiv.prodComm ℕ ℤ).hasSum_iff.mpr hs
+  have e := hs'.tsum_eq
+  have e2 : ∑' q : ℕ × ℤ, Real.sin (2 * π * ((q.1 : ℝ) + 1) * a) *
+      Real.exp (-(2 * π * ((q.1 : ℝ) + 1) * |(q.2 : ℝ) + b| * (1 / 2))) =
+      1 / (2 * π) * (R a (b / 2) + R a ((b + 1) / 2)) := by
+    rw [← e, ← tsum_mul_left]
+    refine tsum_congr fun q => ?_
+    simp only [Function.comp, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap]
+    field_simp
+  rw [e2]
+  field_simp
+
 /-- Roadmap K13: `L(1) = (1/(4p)) ∑_{i,j<p} wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))`, with
 `αᵢ = (4i+1)/(4p)`, `βⱼ = (2j+1)/(2p)`. -/
 theorem L_one_eq_sum_R (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ}
@@ -509,7 +601,49 @@ theorem L_one_eq_sum_R (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → �
       (TwistContinuation.weight p i j : ℂ) *
         ((R ((4 * i + 1 : ℝ) / (4 * p)) ((2 * j + 1 : ℝ) / (2 * p) / 2) : ℝ) +
           (R ((4 * i + 1 : ℝ) / (4 * p)) (((2 * j + 1 : ℝ) / (2 * p) + 1) / 2) : ℝ)) := by
-  sorry
+  have hp0 : 0 < p := (Fact.out : p.Prime).pos
+  have hp' : (0 : ℝ) < p := by exact_mod_cast hp0
+  rw [L_one_eq_integral_theta p hp hL hLs]
+  have hT : ∀ i ∈ Finset.range p, ∀ j ∈ Finset.range p,
+      MeasureTheory.IntegrableOn (fun t : ℝ => (TwistContinuation.weight p i j : ℝ) *
+        (oddKernel (((4 * i + 1 : ℝ) / (4 * p) : ℝ) : UnitAddCircle) (16 * (p : ℝ) ^ 2 * t) *
+        evenKernel (((2 * j + 1 : ℝ) / (2 * p) : ℝ) : UnitAddCircle) (4 * (p : ℝ) ^ 2 * t)))
+        (Ioi 0) ∧
+      ∫ t in Ioi (0 : ℝ), (TwistContinuation.weight p i j : ℝ) *
+        (oddKernel (((4 * i + 1 : ℝ) / (4 * p) : ℝ) : UnitAddCircle) (16 * (p : ℝ) ^ 2 * t) *
+        evenKernel (((2 * j + 1 : ℝ) / (2 * p) : ℝ) : UnitAddCircle) (4 * (p : ℝ) ^ 2 * t)) =
+      (TwistContinuation.weight p i j : ℝ) * (1 / (16 * (p : ℝ) ^ 2 * π) *
+        (R ((4 * i + 1 : ℝ) / (4 * p)) ((2 * j + 1 : ℝ) / (2 * p) / 2) +
+          R ((4 * i + 1 : ℝ) / (4 * p)) (((2 * j + 1 : ℝ) / (2 * p) + 1) / 2))) := by
+    intro i _ j hj
+    have hj' : (j : ℝ) + 1 ≤ p := by exact_mod_cast Finset.mem_range.mp hj
+    have h0 : (0 : ℝ) < (2 * j + 1 : ℝ) / (2 * p) := by positivity
+    have h1 : (2 * j + 1 : ℝ) / (2 * p) < 1 := by
+      rw [div_lt_one (by positivity)]; linarith
+    obtain ⟨hi, hv⟩ := integral_term_eq_R hp0 (a := (4 * i + 1 : ℝ) / (4 * p)) h0 h1
+    refine ⟨hi.const_mul _, ?_⟩
+    rw [MeasureTheory.integral_const_mul, hv]
+  have hth : ∫ t in Ioi (0 : ℝ), TwistContinuation.theta p t =
+      ∑ i ∈ Finset.range p, ∑ j ∈ Finset.range p, (TwistContinuation.weight p i j : ℝ) *
+        (1 / (16 * (p : ℝ) ^ 2 * π) *
+        (R ((4 * i + 1 : ℝ) / (4 * p)) ((2 * j + 1 : ℝ) / (2 * p) / 2) +
+          R ((4 * i + 1 : ℝ) / (4 * p)) (((2 * j + 1 : ℝ) / (2 * p) + 1) / 2))) := by
+    unfold TwistContinuation.theta
+    rw [MeasureTheory.integral_finsetSum _ fun i hi =>
+      MeasureTheory.integrable_finsetSum _ fun j hj => (hT i hi j hj).1]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [MeasureTheory.integral_finsetSum _ fun j hj => (hT i hi j hj).1]
+    exact Finset.sum_congr rfl fun j hj => (hT i hi j hj).2
+  rw [hth]
+  push_cast
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have hpc : (p : ℂ) ≠ 0 := by exact_mod_cast hp0.ne'
+  field_simp
+  ring
 
 /-- The quadratic character `ψ(β) = ((a² + b²) / p) ∈ {0, ±1}` of `β = (a, b)`, `a = β.1.val`,
 `b = β.2.val`. -/
