@@ -69,11 +69,149 @@ theorem A_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ} (hL : I
 
 /-! ### §4–5: integrality -/
 
+/-- Roadmap T4 + T5 (§5ter): with `r = 1/s`, `v(x_β − r) ≥ 1` at every prime above `2`. Needs `x_β`
+to be a root of the `p`-division polynomial and the change of variable `x = μX + r`. -/
+theorem twoIntegral_x_sub_div_two (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {s : ℂ}
+    (hs : s ^ 2 = 1 - 2 * I) {β : ZMod p × ZMod p} (hβ : β ∈ squares p) :
+    TwoIntegral ((x p β - s⁻¹) / 2) := by
+  sorry
+
+private lemma sq_add_one_eq {s : ℂ} (hs : s ^ 2 = 1 - 2 * I) (z : ℂ) :
+    z ^ 2 + 1 = (s⁻¹ ^ 2 + 1) *
+      (1 + (1 + I) * ((1 - 2 * I) * ((z - s⁻¹) / 2) * ((z - s⁻¹) / 2 + s⁻¹))) := by
+  have hs0 : s ≠ 0 := by
+    rintro rfl
+    have := congrArg Complex.re hs
+    simp at this
+  have hr : s⁻¹ ^ 2 * (1 - 2 * I) = 1 := by
+    rw [inv_pow, hs]
+    have : (1 - 2 * I) ≠ 0 := by
+      rw [← hs]; exact pow_ne_zero 2 hs0
+    field_simp
+  have hI : I ^ 2 = -1 := I_sq
+  generalize s⁻¹ = r at hr
+  have hz : z = 2 * ((z - r) / 2) + r := by ring
+  generalize (z - r) / 2 = Y at hz
+  subst hz
+  linear_combination (-Y * (Y + r) * (1 + I)) * hr + (2 * Y * (Y + r)) * hI
+
+private lemma one_add_mul_ne_zero {T : ℂ} (hT : TwoIntegral T) : 1 + (1 + I) * T ≠ 0 := by
+  intro h
+  have h1I : (1 + I) ≠ 0 := by
+    intro h0
+    have := congrArg Complex.re h0
+    simp at this
+  have : T = -(1 + I)⁻¹ := by
+    field_simp
+    linear_combination h
+  apply not_twoIntegral_inv_one_add_I
+  have h2 : (1 + I)⁻¹ = -T := by rw [this]; ring
+  rw [h2]; exact hT.neg
+
+private lemma A_eq_sum_inv_sq_add_one (p : ℕ) [Fact p.Prime]
+    (hne : ∀ β ∈ squares p, x p β ^ 2 + 1 ≠ 0) :
+    A p = ∑ β ∈ squares p, I / (x p β ^ 2 + 1) := by
+  have h1 : ∑ β ∈ squares p, 1 / (x p β - I) = ∑ β ∈ squares p, 1 / (-x p β - I) := by
+    refine Finset.sum_nbij' rot (fun β => rot (rot (rot β))) ?_ ?_ ?_ ?_ ?_
+    · intro a ha; exact rot_mem_squares ha
+    · intro a ha; exact rot_mem_squares (rot_mem_squares (rot_mem_squares ha))
+    · intro a _; exact rot_four a
+    · intro a _; exact rot_four a
+    · intro a _; rw [x_rot]; simp
+  have h2 : 2 * A p = ∑ β ∈ squares p, 2 * (I / (x p β ^ 2 + 1)) := by
+    rw [A_eq_sum, two_mul]
+    nth_rewrite 2 [h1]
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun β hβ => ?_
+    have h0 := hne β hβ
+    have ha : x p β - I ≠ 0 := by
+      intro h; apply h0
+      have : x p β = I := by linear_combination h
+      rw [this]; simp
+    have hb : -x p β - I ≠ 0 := by
+      intro h; apply h0
+      have : x p β = -I := by linear_combination -h
+      rw [this]; simp
+    field_simp
+    ring_nf
+    linear_combination (-2 * I) * I_sq
+  rw [← Finset.mul_sum] at h2
+  exact mul_left_cancel₀ two_ne_zero h2
+
+private lemma I_div_mul_eq {κ w : ℂ} (hκ : κ ≠ 0) (hw : w ≠ 0) (h : κ * (1 + 3 * I) = 4 * I) :
+    I / (κ * w) = (1 + 3 * I) / 4 * w⁻¹ := by
+  rw [div_eq_iff (mul_ne_zero hκ hw)]
+  field_simp
+  linear_combination -h
+
 /-- `A` is algebraic and `v(A²/2) ≥ 0` at every prime above `2` (§5ter: `v(A) = 1/2`), encoded
 without valuations: an odd multiple of `A²/2` is an algebraic integer. -/
 theorem exists_odd_mul_isIntegral_A_sq_div_two (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) :
     ∃ d : ℤ, Odd d ∧ IsIntegral ℤ ((d : ℂ) * (A p ^ 2 / 2)) := by
-  sorry
+  have hp4 : p % 4 = 3 := by omega
+  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (1 - 2 * I) (by norm_num : 0 < 2)
+  have hs0 : s ≠ 0 := by
+    rintro rfl
+    have := congrArg Complex.re hs
+    simp at this
+  have hr : s⁻¹ ^ 2 * (1 - 2 * I) = 1 := by
+    rw [inv_pow, hs]
+    have : (1 - 2 * I) ≠ 0 := by
+      rw [← hs]; exact pow_ne_zero 2 hs0
+    field_simp
+  have hI : I ^ 2 = -1 := I_sq
+  have h12 : (1 - 2 * I) ≠ 0 := by
+    intro h; rw [h, mul_zero] at hr; exact zero_ne_one hr
+  have hκ : (s⁻¹ ^ 2 + 1) ≠ 0 := by
+    intro h
+    have : s⁻¹ ^ 2 = -1 := by linear_combination h
+    rw [this] at hr
+    have h2 : (2 : ℂ) = 0 := by linear_combination hI - ((I + 1) / 2) * hr
+    norm_num at h2
+  have hκI : (s⁻¹ ^ 2 + 1) * (1 + 3 * I) = 4 * I := by
+    apply mul_right_cancel₀ h12
+    linear_combination (1 + 3 * I) * hr + 2 * hI
+  have h12T : TwoIntegral (1 - 2 * I) :=
+    twoIntegral_one.sub ((twoIntegral_natCast 2).mul twoIntegral_I)
+  have hrT : TwoIntegral s⁻¹ := twoIntegral_inv_of_sq_eq hs
+  -- the quantities `T β` and `w β`
+  set T : ZMod p × ZMod p → ℂ := fun β =>
+    (1 - 2 * I) * ((x p β - s⁻¹) / 2) * ((x p β - s⁻¹) / 2 + s⁻¹) with hTdef
+  have hT : ∀ β ∈ squares p, TwoIntegral (T β) := fun β hβ => by
+    have hY := twoIntegral_x_sub_div_two p hp4 hs hβ
+    exact (h12T.mul hY).mul (hY.add hrT)
+  have hw : ∀ β ∈ squares p, 1 + (1 + I) * T β ≠ 0 := fun β hβ =>
+    one_add_mul_ne_zero (hT β hβ)
+  have hsq : ∀ β, x p β ^ 2 + 1 = (s⁻¹ ^ 2 + 1) * (1 + (1 + I) * T β) :=
+    fun β => sq_add_one_eq hs (x p β)
+  have hne : ∀ β ∈ squares p, x p β ^ 2 + 1 ≠ 0 := fun β hβ => by
+    rw [hsq]; exact mul_ne_zero hκ (hw β hβ)
+  have hAg := A_eq_sum_inv_sq_add_one p hne
+  obtain ⟨D, hDS, hD⟩ := exists_sum_eq_four_mul p hp4 (squares p)
+    (fun β hβ => rot_mem_squares hβ) (zero_notMem_squares p hp4)
+    (fun β => I / (x p β ^ 2 + 1)) (fun β => by simp only [x_rot, neg_sq])
+  have hgu : ∀ β ∈ squares p, I / (x p β ^ 2 + 1) =
+      (1 + 3 * I) / 4 * (1 + (1 + I) * T β)⁻¹ := fun β hβ => by
+    have := hw β hβ
+    rw [hsq]
+    exact I_div_mul_eq hκ this hκI
+  have hsum : A p = (1 + 3 * I) *
+      ∑ β ∈ D, (1 + (1 + I) * T β)⁻¹ := by
+    rw [hAg, hD, Finset.sum_congr rfl fun β hβ => hgu β (hDS hβ), ← Finset.mul_sum]
+    ring
+  have hW : TwoIntegral (∑ β ∈ D, (1 + (1 + I) * T β)⁻¹) :=
+    TwoIntegral.sum _ _ fun β hβ =>
+      ((hT β (hDS hβ)).inv_one_add_one_add_I_mul (hw β (hDS hβ)))
+  have key : A p ^ 2 / 2 = (-4 + 3 * I) * (∑ β ∈ D, (1 + (1 + I) * T β)⁻¹) ^ 2 := by
+    rw [hsum]
+    linear_combination (9 / 2 * (∑ β ∈ D, (1 + (1 + I) * T β)⁻¹) ^ 2) * hI
+  have hfin : TwoIntegral (A p ^ 2 / 2) := by
+    rw [key]
+    have h3 : TwoIntegral (-4 + 3 * I) := by
+      have := (twoIntegral_intCast (-4)).add ((twoIntegral_natCast 3).mul twoIntegral_I)
+      simpa using this
+    exact h3.mul (hW.pow 2)
+  exact hfin
 
 /-! ### Non-vanishing -/
 

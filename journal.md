@@ -116,4 +116,7 @@ identity (K).
   `x(rot β) = −x β`, and a rotation-invariant sum over a rotation-stable set is 4 times a sum.
   Simplification: the involution `β ↦ iβ` gives `A = Σ i/(x²+1)`; grouping by 4 gives
   `A²/2 = (−4+3i)(Σ_D u_β)²` with `u_β` `TwoIntegral`, so `N = (p²−1)/8` odd is not needed.
-**Next.** T6, T7c, T8, reducing the 2-adic `sorry` to `TwoIntegral ((x_β − r)/2)` (T4 + T5).
+* **T6, T7c, T8 proved**: `exists_odd_mul_isIntegral_A_sq_div_two` now follows from the single `sorry`
+  `twoIntegral_x_sub_div_two` (`TwoIntegral ((x_β − s⁻¹)/2)`, T4 + T5).
+**State.** 2 `sorry`: `A_eq`, `twoIntegral_x_sub_div_two`.
+**Next.** T5 (Lemma T: change of variable in the division polynomial), then T4.

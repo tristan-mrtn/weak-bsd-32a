@@ -93,13 +93,14 @@ proved (none may be removed by weakening a statement, adding an axiom or silenci
 | T4a | addition formula for `℘` (doubly periodic entire ⇒ constant) | large | |
 | T4b | `℘(nz) = Φₙ(℘ z)/ΨSqₙ(℘ z)` by induction with Mathlib's recursions | large | |
 | T5 | Lemma T: under `x = μX + r` the division polynomial has coefficients in `ℤ[i]`, leading coefficient `p`; so `TwoIntegral X_β` | medium | |
-| T6 | `x_β² + 1 = κ(1 + (1+i)T_β)` with `TwoIntegral T_β` (`T_β = (1−2i)Y(Y+r)`, `Y = (x_β − r)/2`), and `x_β² + 1 ≠ 0` | small | |
+| T6 | `x_β² + 1 = κ(1 + (1+i)T_β)` with `TwoIntegral T_β` (`T_β = (1−2i)Y(Y+r)`, `Y = (x_β − r)/2`), and `x_β² + 1 ≠ 0` | small | done (`TwistCentralValue.lean`) |
 | T7a | a rotation-invariant sum over a rotation-stable set without `0` is `4 Σ_D` (`exists_sum_eq_four_mul`) | medium | done (`DivisionValues.lean`) |
 | T7b | `x(iβ) = −x(β)`, squares stable under `β ↦ iβ` (`x_rot`, `rot_mem_squares`) | small | done (`DivisionValues.lean`) |
-| T7c | involution `β ↦ iβ`: `A = Σ_{squares} i/(x_β² + 1)`, and `i/κ = (1+3i)/4` | small | |
-| T8 | `A = (1+3i) Σ_D u_β` with `u_β = (1 + (1+i)T_β)⁻¹` `TwoIntegral` (T2), so `A²/2 = (−4+3i)(Σ_D u_β)²`: conclusion (`N` is not needed) | small | |
+| T7c | involution `β ↦ iβ`: `A = Σ_{squares} i/(x_β² + 1)`, and `i/κ = (1+3i)/4` | small | done (`TwistCentralValue.lean`) |
+| T8 | `A = (1+3i) Σ_D u_β` with `u_β = (1 + (1+i)T_β)⁻¹` `TwoIntegral` (T2), so `A²/2 = (−4+3i)(Σ_D u_β)²`: conclusion (`N` is not needed) | small | done (`TwistCentralValue.lean`) |
 
-T4 + T5 together give `TwoIntegral ((x_β − r)/2)`; T6–T8 reduce `exists_odd_mul_isIntegral_A_sq_div_two` to it.
+T4 + T5 together give `TwoIntegral ((x_β − r)/2)`: this is `twoIntegral_x_sub_div_two` (`sorry`), and
+`exists_odd_mul_isIntegral_A_sq_div_two` is proved from it.
 Order: T1, T3, T2, T7a–b, then T6, T7c, T8 (with T4 + T5 as one stated lemma), T5, then T4 (shared with `A_eq`: T4a is also needed in §3.2).
 
 ### Breakdown of `A_eq` (identity (K), §3)
