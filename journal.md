@@ -119,4 +119,9 @@ identity (K).
 * **T6, T7c, T8 proved**: `exists_odd_mul_isIntegral_A_sq_div_two` now follows from the single `sorry`
   `twoIntegral_x_sub_div_two` (`TwoIntegral ((x_β − s⁻¹)/2)`, T4 + T5).
 **State.** 2 `sorry`: `A_eq`, `twoIntegral_x_sub_div_two`.
-**Next.** T5 (Lemma T: change of variable in the division polynomial), then T4.
+* **T5 proved** (`DivisionPolyChange.lean`): Lemma T by strong induction on `preΨ'_odd`/`_even` (weights
+  `μ³, μ⁴, μ⁶` for `Ψ₂Sq, Ψ₃, preΨ₄`), the model `W'` (`a = (i−1, 2i, 1, −i, 0)`) over `GaussianInt`, and
+  "a root of a polynomial with integral coefficients and odd leading coefficient is `TwoIntegral`".
+  `TwoIntegral.intro` added: definitions are not exposed across modules.
+**State.** 2 `sorry`: `A_eq`, `isRoot_preΨ'_x` (T4).
+**Next.** Break T4 down (addition formula for `℘`, `℘(nz)` via division polynomials).

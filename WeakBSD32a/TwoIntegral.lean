@@ -23,6 +23,10 @@ namespace WeakBSD32a
 /-- `z` is integral at every prime above `2`: an odd multiple of `z` is an algebraic integer. -/
 def TwoIntegral (z : ℂ) : Prop := ∃ d : ℤ, Odd d ∧ IsIntegral ℤ ((d : ℂ) * z)
 
+theorem TwoIntegral.intro {z : ℂ} {d : ℤ} (hd : Odd d) (h : IsIntegral ℤ ((d : ℂ) * z)) :
+    TwoIntegral z :=
+  ⟨d, hd, h⟩
+
 theorem TwoIntegral.of_isIntegral {z : ℂ} (h : IsIntegral ℤ z) : TwoIntegral z :=
   ⟨1, odd_one, by simpa using h⟩
 

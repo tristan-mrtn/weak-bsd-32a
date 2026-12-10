@@ -89,18 +89,18 @@ proved (none may be removed by weakening a statement, adding an axiom or silenci
 | T1 | `TwoIntegral` is a subring of `ℂ` containing `I` and the algebraic integers | small | done (`TwoIntegral.lean`) |
 | T2 | `TwoIntegral α`, `1 + (1+i)α ≠ 0` ⇒ `TwoIntegral (1 + (1+i)α)⁻¹` (constant term of the shifted polynomial is odd) | medium | done (`TwoIntegral.lean`) |
 | T3 | `s`, `s⁻¹` are `TwoIntegral`; `1/(1+i)` is not | small | done (`TwoIntegral.lean`) |
-| T4 | `x_β` is a root of the `p`-division polynomial of `y² = x³ − x` (Mathlib's `preΨ'`) | **large** | |
+| T4 | `isRoot_preΨ'_x`: `x_β` is a root of `preΨ'_p` of `y² = x³ − x` (Mathlib has no link between division polynomials and `[n]P`) | **large** | `sorry` |
 | T4a | addition formula for `℘` (doubly periodic entire ⇒ constant) | large | |
 | T4b | `℘(nz) = Φₙ(℘ z)/ΨSqₙ(℘ z)` by induction with Mathlib's recursions | large | |
-| T5 | Lemma T: under `x = μX + r` the division polynomial has coefficients in `ℤ[i]`, leading coefficient `p`; so `TwoIntegral X_β` | medium | |
+| T5 | Lemma T: `preΨ'_n(W₁)(μX + r) = μ^e · preΨ'_n(W')`, `W'` over `ℤ[i]`, leading coefficient `p`; so a root `z` of `preΨ'_p(W₁)` has `TwoIntegral ((z − r)/2)` | medium | done (`DivisionPolyChange.lean`) |
 | T6 | `x_β² + 1 = κ(1 + (1+i)T_β)` with `TwoIntegral T_β` (`T_β = (1−2i)Y(Y+r)`, `Y = (x_β − r)/2`), and `x_β² + 1 ≠ 0` | small | done (`TwistCentralValue.lean`) |
 | T7a | a rotation-invariant sum over a rotation-stable set without `0` is `4 Σ_D` (`exists_sum_eq_four_mul`) | medium | done (`DivisionValues.lean`) |
 | T7b | `x(iβ) = −x(β)`, squares stable under `β ↦ iβ` (`x_rot`, `rot_mem_squares`) | small | done (`DivisionValues.lean`) |
 | T7c | involution `β ↦ iβ`: `A = Σ_{squares} i/(x_β² + 1)`, and `i/κ = (1+3i)/4` | small | done (`TwistCentralValue.lean`) |
 | T8 | `A = (1+3i) Σ_D u_β` with `u_β = (1 + (1+i)T_β)⁻¹` `TwoIntegral` (T2), so `A²/2 = (−4+3i)(Σ_D u_β)²`: conclusion (`N` is not needed) | small | done (`TwistCentralValue.lean`) |
 
-T4 + T5 together give `TwoIntegral ((x_β − r)/2)`: this is `twoIntegral_x_sub_div_two` (`sorry`), and
-`exists_odd_mul_isIntegral_A_sq_div_two` is proved from it.
+T4 + T5 give `twoIntegral_x_sub_div_two` (`TwoIntegral ((x_β − r)/2)`), from which
+`exists_odd_mul_isIntegral_A_sq_div_two` is proved. Only T4 (`isRoot_preΨ'_x`) is left.
 Order: T1, T3, T2, T7a–b, then T6, T7c, T8 (with T4 + T5 as one stated lemma), T5, then T4 (shared with `A_eq`: T4a is also needed in §3.2).
 
 ### Breakdown of `A_eq` (identity (K), §3)

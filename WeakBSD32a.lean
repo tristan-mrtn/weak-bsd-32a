@@ -9,3 +9,4 @@ import WeakBSD32a.SquareLattice
 import WeakBSD32a.Descent
 import WeakBSD32a.TwoIntegral
 import WeakBSD32a.DivisionValues
+import WeakBSD32a.DivisionPolyChange

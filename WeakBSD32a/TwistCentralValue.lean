@@ -7,6 +7,7 @@ import WeakBSD32a.Basic
 import WeakBSD32a.SquareLattice
 import WeakBSD32a.DivisionValues
 import WeakBSD32a.TwoIntegral
+import WeakBSD32a.DivisionPolyChange
 import WeakBSD32a.TwistContinuation
 
 /-!
@@ -69,12 +70,18 @@ theorem A_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ} (hL : I
 
 /-! ### §4–5: integrality -/
 
+/-- Roadmap T4: `x_β` is the `x`-coordinate of a point of order `p` of `y² = x³ - x`, so a root of
+the `p`-division polynomial. Needs the addition formula for `℘`. -/
+theorem isRoot_preΨ'_x (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {β : ZMod p × ZMod p}
+    (hβ : β ∈ squares p) : ((W₁.map (Int.castRingHom ℂ)).preΨ' p).eval (x p β) = 0 := by
+  sorry
+
 /-- Roadmap T4 + T5 (§5ter): with `r = 1/s`, `v(x_β − r) ≥ 1` at every prime above `2`. Needs `x_β`
 to be a root of the `p`-division polynomial and the change of variable `x = μX + r`. -/
 theorem twoIntegral_x_sub_div_two (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {s : ℂ}
     (hs : s ^ 2 = 1 - 2 * I) {β : ZMod p × ZMod p} (hβ : β ∈ squares p) :
-    TwoIntegral ((x p β - s⁻¹) / 2) := by
-  sorry
+    TwoIntegral ((x p β - s⁻¹) / 2) :=
+  twoIntegral_sub_div_two_of_isRoot p (by omega) hs (isRoot_preΨ'_x p hp hβ)
 
 private lemma sq_add_one_eq {s : ℂ} (hs : s ^ 2 = 1 - 2 * I) (z : ℂ) :
     z ^ 2 + 1 = (s⁻¹ ^ 2 + 1) *
