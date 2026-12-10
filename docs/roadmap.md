@@ -87,7 +87,7 @@ proved (none may be removed by weakening a statement, adding an axiom or silenci
 | # | Lemma | Size | State |
 |---|---|---|---|
 | T1 | `TwoIntegral` is a subring of `ℂ` containing `I` and the algebraic integers | small | done (`TwoIntegral.lean`) |
-| T2 | `TwoIntegral α`, `1 + (1+i)α ≠ 0` ⇒ `TwoIntegral (1 + (1+i)α)⁻¹` (constant term of the shifted polynomial is odd) | medium | |
+| T2 | `TwoIntegral α`, `1 + (1+i)α ≠ 0` ⇒ `TwoIntegral (1 + (1+i)α)⁻¹` (constant term of the shifted polynomial is odd) | medium | done (`TwoIntegral.lean`) |
 | T3 | `s`, `s⁻¹` are `TwoIntegral`; `1/(1+i)` is not | small | done (`TwoIntegral.lean`) |
 | T4 | `x_β` is a root of the `p`-division polynomial of `y² = x³ − x` (Mathlib's `preΨ'`) | **large** | |
 | T4a | addition formula for `℘` (doubly periodic entire ⇒ constant) | large | |

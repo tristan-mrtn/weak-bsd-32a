@@ -162,4 +162,107 @@ theorem not_twoIntegral_inv_one_add_I : ¬ TwoIntegral (1 + I)⁻¹ := by
     field_simp
   exact not_twoIntegral_inv_two (heq ▸ twoIntegral_I.mul (h.pow 2))
 
+theorem twoIntegral_inv_add_two_mul_of_isIntegral {β : ℂ} {d : ℤ} (hβ : IsIntegral ℤ β)
+    (hd : Odd d) (h0 : (d : ℂ) + 2 * β ≠ 0) : TwoIntegral ((d : ℂ) + 2 * β)⁻¹ := by
+  classical
+  obtain ⟨f, hf, hfβ⟩ := hβ
+  set F := f.scaleRoots 2 with hFdef
+  have hFm : F.Monic := (Polynomial.monic_scaleRoots_iff 2).2 hf
+  have hF0 : Polynomial.aeval ((algebraMap ℤ ℂ 2) * β) F = 0 :=
+    Polynomial.scaleRoots_aeval_eq_zero (by rwa [Polynomial.aeval_def])
+  set H := F.comp (Polynomial.X - Polynomial.C d) with hHdef
+  have hHm : H.Monic := hFm.comp_X_sub_C d
+  set u : ℂ := (d : ℂ) + 2 * β with hu
+  have hHu : Polynomial.aeval u H = 0 := by
+    rw [hHdef, Polynomial.aeval_comp]
+    have : Polynomial.aeval u (Polynomial.X - Polynomial.C d) = algebraMap ℤ ℂ 2 * β := by
+      simp [hu]
+    rw [this]; exact hF0
+  have hmap : F.map (Int.castRingHom (ZMod 2)) = Polynomial.X ^ f.natDegree := by
+    ext i
+    rw [Polynomial.coeff_map, hFdef, Polynomial.coeff_scaleRoots, Polynomial.coeff_X_pow]
+    rcases lt_trichotomy i f.natDegree with hi | hi | hi
+    · have : (2 : ZMod 2) = 0 := by decide
+      have hne : f.natDegree - i ≠ 0 := by omega
+      simp [hi.ne, this, hne]
+    · subst hi
+      simp [hf.coeff_natDegree]
+    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt hi]
+      simp [hi.ne']
+  have hodd : Odd (H.coeff 0) := by
+    rw [Polynomial.coeff_zero_eq_eval_zero, hHdef, Polynomial.eval_comp]
+    simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, zero_sub]
+    rw [← ZMod.intCast_eq_one_iff_odd]
+    have h1 := Polynomial.eval_intCast_map (Int.castRingHom (ZMod 2)) F (-d)
+    rw [hmap] at h1
+    simp only [Polynomial.eval_pow, Polynomial.eval_X, eq_intCast, Int.cast_id] at h1
+    rw [← h1]
+    have hd1 : ((d : ℤ) : ZMod 2) = 1 := ZMod.intCast_eq_one_iff_odd.2 hd
+    push_cast
+    rw [hd1]
+    have : (-1 : ZMod 2) = 1 := by decide
+    rw [this, one_pow]
+  have hdiv := Polynomial.divX_mul_X_add H
+  have hev : Polynomial.aeval u (Polynomial.divX H) * u + ((H.coeff 0 : ℤ) : ℂ) = 0 := by
+    have := congrArg (Polynomial.aeval u) hdiv
+    simpa [hHu] using this
+  have hint : IsIntegral ℤ (Polynomial.aeval u (Polynomial.divX H)) := by
+    have hu' : IsIntegral ℤ u := by
+      have : IsIntegral ℤ ((d : ℂ) + 2 * β) :=
+        isIntegral_algebraMap.add (isIntegral_algebraMap.mul ⟨f, hf, hfβ⟩)
+      exact this
+    rw [Polynomial.aeval_eq_sum_range]
+    refine IsIntegral.sum _ fun i _ => ?_
+    rw [zsmul_eq_mul]
+    exact isIntegral_algebraMap.mul (hu'.pow i)
+  have hc0 : ((H.coeff 0 : ℤ) : ℂ) ≠ 0 := by
+    intro h
+    have : H.coeff 0 = 0 := by exact_mod_cast h
+    rw [this] at hodd
+    exact absurd hodd (by decide)
+  have hinv : u⁻¹ = (-Polynomial.aeval u (Polynomial.divX H)) / ((H.coeff 0 : ℤ) : ℂ) := by
+    field_simp
+    linear_combination hev - (Polynomial.aeval u (Polynomial.divX H)) * hu
+  rw [hinv]
+  exact (TwoIntegral.of_isIntegral hint.neg).div_odd hodd
+
+/-- If `α` is integral above `2`, so is the inverse of `1 + 2α` (when it is nonzero). -/
+theorem TwoIntegral.inv_one_add_two_mul {α : ℂ} (h : TwoIntegral α) (h0 : 1 + 2 * α ≠ 0) :
+    TwoIntegral (1 + 2 * α)⁻¹ := by
+  obtain ⟨d, hd, hβ⟩ := h
+  have hd0 : (d : ℂ) ≠ 0 := by
+    exact_mod_cast (show d ≠ 0 by rintro rfl; simp at hd)
+  have hne : (d : ℂ) + 2 * ((d : ℂ) * α) ≠ 0 := by
+    have : (d : ℂ) + 2 * ((d : ℂ) * α) = d * (1 + 2 * α) := by ring
+    rw [this]; exact mul_ne_zero hd0 h0
+  have key := twoIntegral_inv_add_two_mul_of_isIntegral hβ hd hne
+  have : (1 + 2 * α)⁻¹ = (d : ℂ) * ((d : ℂ) + 2 * ((d : ℂ) * α))⁻¹ := by
+    field_simp
+  rw [this]
+  exact (twoIntegral_intCast d).mul key
+
+/-- If `α` is integral above `2`, so is the inverse of `1 + (1 + i)α` (when it is nonzero). -/
+theorem TwoIntegral.inv_one_add_one_add_I_mul {α : ℂ} (h : TwoIntegral α)
+    (h0 : 1 + (1 + I) * α ≠ 0) : TwoIntegral (1 + (1 + I) * α)⁻¹ := by
+  have h1 : 1 - (1 + I) * α ≠ 0 := by
+    intro h1
+    have h1I : (1 + I) ≠ 0 := by
+      intro h0
+      have := congrArg Complex.re h0
+      simp at this
+    have : α = (1 + I)⁻¹ := by
+      field_simp
+      linear_combination -h1
+    exact not_twoIntegral_inv_one_add_I (this ▸ h)
+  have hprod : (1 + (1 + I) * α) * (1 - (1 + I) * α) = 1 + 2 * (-I * α ^ 2) := by
+    ring_nf; simp only [I_sq]; ring
+  have hne : 1 + 2 * (-I * α ^ 2) ≠ 0 := by
+    rw [← hprod]; exact mul_ne_zero h0 h1
+  have hγ : TwoIntegral (-I * α ^ 2) := twoIntegral_I.neg.mul (h.pow 2)
+  have key := hγ.inv_one_add_two_mul hne
+  have : (1 + (1 + I) * α)⁻¹ = (1 - (1 + I) * α) * (1 + 2 * (-I * α ^ 2))⁻¹ := by
+    rw [← hprod]; field_simp
+  rw [this]
+  exact (twoIntegral_one.sub (twoIntegral_one.add twoIntegral_I |>.mul h)).mul key
+
 end WeakBSD32a

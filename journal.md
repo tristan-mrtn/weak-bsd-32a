@@ -110,4 +110,6 @@ identity (K).
   `+ − ·`, powers, finite sums, division by odd integers; contains `I`; `2⁻¹` and `(1+i)⁻¹` are not
   `TwoIntegral`; for `s² = 1 − 2i`, `s` and `s⁻¹` are. Namespace `WeakBSD32a` (not
   `WeakBSD32a.TwoIntegral`, which trips the `dupNamespace` linter on `TwoIntegral.*` names).
-**Next.** T2 (inverse of `1 + (1+i)α`).
+* **T2 proved** (`TwoIntegral.inv_one_add_two_mul`, `.inv_one_add_one_add_I_mul`): `2β` is a root of
+  `f.scaleRoots 2`, so `d + 2β` is a root of a monic integer polynomial with odd constant term.
+**Next.** T6, T8 (algebra), then T7 (orbit sum).
