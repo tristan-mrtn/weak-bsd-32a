@@ -7,3 +7,4 @@ import WeakBSD32a.TwistCentralValue
 import WeakBSD32a.LSeriesBridge
 import WeakBSD32a.InfiniteFamily
 import WeakBSD32a.SquareLattice
+import WeakBSD32a.Descent
