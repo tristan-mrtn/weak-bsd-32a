@@ -237,6 +237,185 @@ theorem integral_rpow_neg_three_halves_exp {A B : ℝ} (hA : 0 < A) (hB : 0 < B)
         Real.sqrt (π / B) * Real.exp (-2 * Real.sqrt (A * B)) := by
   exact integral_rpow_neg_three_halves_exp_aux hA hB
 
+section K12
+open MeasureTheory
+
+lemma exists_dist_int_pos (b : ℝ) (hb : ∀ m : ℤ, b ≠ m) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ m : ℤ, δ ≤ |(m : ℝ) + b| := by
+  set f : ℝ := Int.fract b with hf
+  have hf0 : 0 < f := by
+    rcases (Int.fract_nonneg b).lt_or_eq with h | h
+    · linarith
+    · exfalso
+      apply hb ⌊b⌋
+      linarith [Int.floor_add_fract b]
+  have hf1 : f < 1 := Int.fract_lt_one b
+  refine ⟨min f (1 - f), lt_min hf0 (by linarith), fun m => ?_⟩
+  have hb' : b = (⌊b⌋ : ℝ) + f := by linarith [Int.floor_add_fract b]
+  set j : ℤ := m + ⌊b⌋ with hj
+  have : (m : ℝ) + b = (j : ℝ) + f := by rw [hj]; push_cast; linarith
+  rw [this]
+  rcases lt_trichotomy j 0 with h | h | h
+  · have : (j : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt h
+    rw [abs_of_neg (by linarith)]
+    exact (min_le_right _ _).trans (by linarith)
+  · rw [h]; simp [abs_of_pos hf0]
+  · have : (1 : ℝ) ≤ j := by exact_mod_cast h
+    rw [abs_of_pos (by linarith)]
+    exact (min_le_left _ _).trans (by linarith)
+
+lemma summable_exp_prod_K12 (b : ℝ) (hb : ∀ m : ℤ, b ≠ m) {c : ℝ} (hc : 0 < c) :
+    Summable (fun q : ℕ × ℤ => Real.exp (-(c * ((q.1 : ℝ) + 1) * |(q.2 : ℝ) + b|))) := by
+  obtain ⟨δ, hδ, hδm⟩ := exists_dist_int_pos b hb
+  have h1 : Summable (fun n : ℕ => Real.exp ((n : ℝ) * (-(c * δ)))) :=
+    Real.summable_exp_nat_mul_iff.mpr (by nlinarith)
+  have hv : Summable (fun m : ℤ => Real.exp (-c * |(m : ℝ)|)) := by
+    refine Summable.of_nat_of_neg ?_ ?_
+    · simpa [mul_comm] using Real.summable_exp_nat_mul_iff.mpr (neg_lt_zero.mpr hc)
+    · simpa [mul_comm] using Real.summable_exp_nat_mul_iff.mpr (neg_lt_zero.mpr hc)
+  have h2 : Summable (fun m : ℤ => Real.exp (-c * |(m : ℝ) + b|)) := by
+    refine (hv.mul_left (Real.exp (c * |b|))).of_nonneg_of_le (fun _ => by positivity) fun m => ?_
+    rw [← Real.exp_add]
+    apply Real.exp_le_exp.mpr
+    have : |(m : ℝ)| ≤ |(m : ℝ) + b| + |b| := by
+      calc |(m : ℝ)| = |((m : ℝ) + b) - b| := by ring_nf
+        _ ≤ _ := abs_sub _ _
+    nlinarith
+  refine (h1.mul_of_nonneg h2 (fun _ => by positivity) (fun _ => by positivity)).of_nonneg_of_le
+    (fun _ => by positivity) fun q => ?_
+  rw [← Real.exp_add]
+  apply Real.exp_le_exp.mpr
+  have hn : (0 : ℝ) ≤ q.1 := Nat.cast_nonneg _
+  have := hδm q.2
+  have h3 : (q.1 : ℝ) * δ ≤ (q.1 : ℝ) * |(q.2 : ℝ) + b| := mul_le_mul_of_nonneg_left this hn
+  nlinarith
+
+lemma integrable_of_hasSum_summable_integral_norm {ι : Type*} [Countable ι] {μ : Measure ℝ}
+    {F : ι → ℝ → ℝ} {g : ℝ → ℝ} (hF_int : ∀ i, Integrable (F i) μ)
+    (hF_sum : Summable fun i => ∫ t, ‖F i t‖ ∂μ) (hg : AEStronglyMeasurable g μ)
+    (hlim : ∀ᵐ t ∂μ, HasSum (fun i => F i t) (g t)) : Integrable g μ := by
+  refine ⟨hg, ?_⟩
+  have hle : ∫⁻ t, ‖g t‖ₑ ∂μ ≤ ∫⁻ t, ∑' i, ‖F i t‖ₑ ∂μ := by
+    refine lintegral_mono_ae (hlim.mono fun t ht => ?_)
+    rw [← ht.tsum_eq]
+    exact eNorm_tsum_le_tsum_eNorm
+  have hsum : ∫⁻ t, ∑' i, ‖F i t‖ₑ ∂μ ≠ ⊤ := by
+    rw [lintegral_tsum (fun i => (hF_int i).1.eNorm)]
+    have (i : ι) : ∫⁻ a, ‖F i a‖ₑ ∂μ = ENNReal.ofReal (∫ a, ‖F i a‖ ∂μ) :=
+      (ofReal_integral_norm_eq_lintegral_eNorm (hF_int i)).symm
+    rw [funext this, ← ENNReal.ofReal_tsum_of_nonneg
+      (fun i => integral_nonneg fun a => norm_nonneg _) hF_sum]
+    exact ENNReal.ofReal_ne_top
+  exact lt_of_le_of_lt hle (lt_top_iff_ne_top.mpr hsum)
+
+/-- The `(n, m)` term of the double series expansion of the integrand in K12. -/
+noncomputable def termK12 (a b X Y : ℝ) (q : ℕ × ℤ) (t : ℝ) : ℝ :=
+  (2 * ((q.1 : ℝ) + 1) * Real.sin (2 * π * ((q.1 : ℝ) + 1) * a) * X ^ (-3 / 2 : ℝ)) *
+    (t ^ (-3 / 2 : ℝ) * Real.exp (-(π * ((q.1 : ℝ) + 1) ^ 2 / X) / t -
+      (π * ((q.2 : ℝ) + b) ^ 2 * Y) * t))
+
+lemma integral_termK12_aux {X Y : ℝ} (hX : 0 < X) (hY : 0 < Y) {N s : ℝ} (hN : 0 < N)
+    (hs : s ≠ 0) (σ : ℝ) :
+    IntegrableOn (fun t : ℝ => (2 * N * σ * X ^ (-3 / 2 : ℝ)) *
+      (t ^ (-3 / 2 : ℝ) * Real.exp (-(π * N ^ 2 / X) / t - (π * s ^ 2 * Y) * t))) (Ioi 0) ∧
+    ∫ t in Ioi (0 : ℝ), (2 * N * σ * X ^ (-3 / 2 : ℝ)) *
+      (t ^ (-3 / 2 : ℝ) * Real.exp (-(π * N ^ 2 / X) / t - (π * s ^ 2 * Y) * t)) =
+      2 / X * σ * Real.exp (-(2 * π * N * |s| * Real.sqrt (Y / X))) := by
+  have hA : 0 < π * s ^ 2 * Y := by positivity
+  have hB : 0 < π * N ^ 2 / X := by positivity
+  obtain ⟨h1, h2⟩ := integral_rpow_neg_three_halves_exp hA hB
+  refine ⟨h1.const_mul _, ?_⟩
+  rw [integral_const_mul, h2]
+  have e1 : Real.sqrt (π / (π * N ^ 2 / X)) = Real.sqrt X / N := by
+    have : π / (π * N ^ 2 / X) = (Real.sqrt X / N) ^ 2 := by
+      rw [div_pow, Real.sq_sqrt hX.le]; field_simp
+    rw [this, Real.sqrt_sq (by positivity)]
+  have e2 : Real.sqrt (π * s ^ 2 * Y * (π * N ^ 2 / X)) = π * N * |s| * Real.sqrt (Y / X) := by
+    have : π * s ^ 2 * Y * (π * N ^ 2 / X) = (π * N * |s|) ^ 2 * (Y / X) := by
+      rw [mul_pow, mul_pow, sq_abs]; ring
+    rw [this, Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+  have e3 : X ^ (-3 / 2 : ℝ) * Real.sqrt X = 1 / X := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add hX]
+    norm_num
+    rw [Real.rpow_neg_one]
+  rw [e1, e2]
+  have : -2 * (π * N * |s| * Real.sqrt (Y / X)) = -(2 * π * N * |s| * Real.sqrt (Y / X)) := by ring
+  rw [this]
+  calc 2 * N * σ * X ^ (-3 / 2 : ℝ) * (Real.sqrt X / N * Real.exp (-(2 * π * N * |s| * Real.sqrt (Y / X))))
+      = 2 * σ * (X ^ (-3 / 2 : ℝ) * Real.sqrt X) * Real.exp (-(2 * π * N * |s| * Real.sqrt (Y / X))) := by
+        field_simp
+    _ = _ := by rw [e3]; ring
+
+lemma hasSum_termK12 (a b : ℝ) {X Y : ℝ} (hX : 0 < X) (hY : 0 < Y) {t : ℝ} (ht : 0 < t) :
+    HasSum (fun q : ℕ × ℤ => termK12 a b X Y q t)
+      (oddKernel (a : UnitAddCircle) (X * t) * evenKernel (b : UnitAddCircle) (Y * t)) := by
+  have hXt : 0 < X * t := mul_pos hX ht
+  set s : ℝ := 1 / (X * t) with hs
+  have hs0 : 0 < s := by positivity
+  set u : ℕ → ℝ := fun n => 2 * (n : ℝ) * Real.sin (2 * π * a * n) * Real.exp (-π * n ^ 2 * s)
+    with hu
+  have hS := hasSum_nat_sinKernel a hs0
+  have hu0 : u 0 = 0 := by simp [hu]
+  have hS1 : HasSum (fun n : ℕ => u (n + 1)) (sinKernel (a : UnitAddCircle) s) := by
+    rw [hasSum_nat_add_iff (f := u) 1]
+    simp only [Finset.sum_range_one, hu0, add_zero]
+    exact hS
+  have hnorm : Summable (fun n : ℕ => ‖u n‖) := by
+    have hr : 0 < π * s := by positivity
+    refine ((Real.summable_pow_mul_exp_neg_nat_mul 1 hr).mul_left 2).of_nonneg_of_le
+      (fun _ => norm_nonneg _) fun n => ?_
+    simp only [hu, norm_mul, Real.norm_eq_abs, Real.abs_exp, pow_one]
+    have h1 : |Real.sin (2 * π * a * n)| ≤ 1 := Real.abs_sin_le_one _
+    have h2 : Real.exp (-π * n ^ 2 * s) ≤ Real.exp (-(π * s) * n) := by
+      apply Real.exp_le_exp.mpr
+      have : (n : ℝ) ≤ n ^ 2 := by
+        rcases Nat.eq_zero_or_pos n with h | h
+        · simp [h]
+        · have : (1 : ℝ) ≤ n := by exact_mod_cast h
+          nlinarith
+      nlinarith [Real.pi_pos]
+    rw [abs_two, Nat.abs_cast]
+    have : 0 ≤ 2 * (n : ℝ) := by positivity
+    calc 2 * (n : ℝ) * |Real.sin (2 * π * a * n)| * Real.exp (-π * n ^ 2 * s)
+        ≤ 2 * (n : ℝ) * 1 * Real.exp (-(π * s) * n) := by gcongr
+      _ = 2 * (n * Real.exp (-(π * s) * n)) := by ring
+  have hnorm1 : Summable (fun n : ℕ => ‖u (n + 1)‖) :=
+    (summable_nat_add_iff (f := fun n : ℕ => ‖u n‖) 1).mpr hnorm
+  have hE := hasSum_int_evenKernel b (mul_pos hY ht)
+  have hEnorm : Summable (fun m : ℤ => ‖Real.exp (-π * ((m : ℝ) + b) ^ 2 * (Y * t))‖) := by
+    exact hE.summable.congr fun m => (Real.norm_of_nonneg (Real.exp_nonneg _)).symm
+  have hsm : Summable (fun x : ℕ × ℤ => u (x.1 + 1) *
+      Real.exp (-π * ((x.2 : ℝ) + b) ^ 2 * (Y * t))) :=
+    summable_mul_of_summable_norm (f := fun n : ℕ => u (n + 1))
+      (g := fun m : ℤ => Real.exp (-π * ((m : ℝ) + b) ^ 2 * (Y * t))) hnorm1 hEnorm
+  have hprod := HasSum.mul hS1 hE hsm
+  have hfin := hprod.mul_left (1 / (X * t) ^ (3 / 2 : ℝ))
+  rw [oddKernel_functional_equation, mul_assoc]
+  refine hfin.congr_fun ?_
+  rintro ⟨n, m⟩
+  simp only [termK12, hu]
+  have hr : (X * t) ^ (3 / 2 : ℝ) = X ^ (3 / 2 : ℝ) * t ^ (3 / 2 : ℝ) :=
+    Real.mul_rpow hX.le ht.le
+  have hX' : X ^ (-3 / 2 : ℝ) = (X ^ (3 / 2 : ℝ))⁻¹ := by
+    rw [show (-3 / 2 : ℝ) = -(3 / 2) by norm_num, Real.rpow_neg hX.le]
+  have ht' : t ^ (-3 / 2 : ℝ) = (t ^ (3 / 2 : ℝ))⁻¹ := by
+    rw [show (-3 / 2 : ℝ) = -(3 / 2) by norm_num, Real.rpow_neg ht.le]
+  have hXp : 0 < X ^ (3 / 2 : ℝ) := Real.rpow_pos_of_pos hX _
+  have htp : 0 < t ^ (3 / 2 : ℝ) := Real.rpow_pos_of_pos ht _
+  have hexp : Real.exp (-(π * ((n : ℝ) + 1) ^ 2 / X) / t - (π * ((m : ℝ) + b) ^ 2 * Y) * t) =
+      Real.exp (-π * ((n : ℝ) + 1) ^ 2 * s) * Real.exp (-π * ((m : ℝ) + b) ^ 2 * (Y * t)) := by
+    rw [← Real.exp_add, hs]
+    congr 1
+    field_simp
+    ring
+  have hsin : 2 * π * a * ((n : ℝ) + 1) = 2 * π * ((n : ℝ) + 1) * a := by ring
+  push_cast
+  rw [hexp, hr, hX', ht', hsin]
+  field_simp
+
+end K12
+
+open MeasureTheory in
 /-- Roadmap K12: the mixed integral of the odd and even kernels, for `b ∉ ℤ`:
 `∫₀^∞ oddKernel a (Xt) evenKernel b (Yt) dt = (2/X) ∑_{(n,m) : ℕ × ℤ} sin(2π(n+1)a) e^{−2π(n+1)|m+b|ρ}`,
 `ρ = √(Y/X)`; the integrand is integrable and the family is summable. -/
@@ -250,7 +429,76 @@ theorem integral_oddKernel_mul_evenKernel (a b : ℝ) (hb : ∀ m : ℤ, b ≠ m
         evenKernel (b : UnitAddCircle) (Y * t) =
       2 / X * ∑' q : ℕ × ℤ, Real.sin (2 * π * ((q.1 : ℝ) + 1) * a) *
         Real.exp (-(2 * π * ((q.1 : ℝ) + 1) * |(q.2 : ℝ) + b| * Real.sqrt (Y / X))) := by
-  sorry
+  have hρ : 0 < Real.sqrt (Y / X) := Real.sqrt_pos.mpr (by positivity)
+  have hm : ∀ m : ℤ, (m : ℝ) + b ≠ 0 := fun m h => hb (-m) (by push_cast; linarith)
+  have hN : ∀ n : ℕ, (0 : ℝ) < (n : ℝ) + 1 := fun n => by positivity
+  set S : ℕ × ℤ → ℝ := fun q => Real.sin (2 * π * ((q.1 : ℝ) + 1) * a) *
+    Real.exp (-(2 * π * ((q.1 : ℝ) + 1) * |(q.2 : ℝ) + b| * Real.sqrt (Y / X))) with hSdef
+  have hS : Summable S := by
+    refine (summable_exp_prod_K12 b hb (c := 2 * π * Real.sqrt (Y / X))
+      (by positivity)).of_norm_bounded fun q => ?_
+    simp only [hSdef, norm_mul, Real.norm_eq_abs, Real.abs_exp]
+    have h1 : |Real.sin (2 * π * ((q.1 : ℝ) + 1) * a)| ≤ 1 := Real.abs_sin_le_one _
+    have h2 : 2 * π * ((q.1 : ℝ) + 1) * |(q.2 : ℝ) + b| * Real.sqrt (Y / X) =
+        2 * π * Real.sqrt (Y / X) * ((q.1 : ℝ) + 1) * |(q.2 : ℝ) + b| := by ring
+    rw [h2]
+    calc _ ≤ 1 * Real.exp (-(2 * π * Real.sqrt (Y / X) * ((q.1 : ℝ) + 1) * |(q.2 : ℝ) + b|)) := by
+          gcongr
+      _ = _ := one_mul _
+  have hterm := fun q : ℕ × ℤ => integral_termK12_aux hX hY (hN q.1) (hm q.2)
+    (Real.sin (2 * π * ((q.1 : ℝ) + 1) * a))
+  have hint : ∀ q : ℕ × ℤ, Integrable (termK12 a b X Y q) (volume.restrict (Ioi 0)) :=
+    fun q => (hterm q).1
+  have hintval : ∀ q : ℕ × ℤ, ∫ t in Ioi (0 : ℝ), termK12 a b X Y q t = 2 / X * S q :=
+    fun q => by simp only [termK12]; rw [(hterm q).2]; simp only [hSdef]; ring
+  have hnorm : ∀ q : ℕ × ℤ, ∫ t in Ioi (0 : ℝ), ‖termK12 a b X Y q t‖ = 2 / X * |S q| := by
+    intro q
+    have h := (integral_termK12_aux hX hY (hN q.1) (hm q.2)
+      |Real.sin (2 * π * ((q.1 : ℝ) + 1) * a)|).2
+    have e : ∫ t in Ioi (0 : ℝ), ‖termK12 a b X Y q t‖ = ∫ t in Ioi (0 : ℝ),
+        (2 * ((q.1 : ℝ) + 1) * |Real.sin (2 * π * ((q.1 : ℝ) + 1) * a)| * X ^ (-3 / 2 : ℝ)) *
+        (t ^ (-3 / 2 : ℝ) * Real.exp (-(π * ((q.1 : ℝ) + 1) ^ 2 / X) / t -
+          (π * ((q.2 : ℝ) + b) ^ 2 * Y) * t)) := by
+      refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+      have ht' : (0 : ℝ) < t := ht
+      have h1 : 0 < t ^ (-3 / 2 : ℝ) := Real.rpow_pos_of_pos ht' _
+      have hXr : 0 < X ^ (-3 / 2 : ℝ) := Real.rpow_pos_of_pos hX _
+      simp only [termK12, Real.norm_eq_abs]
+      rw [abs_mul, abs_of_nonneg (mul_nonneg h1.le (Real.exp_pos _).le)]
+      congr 1
+      rw [abs_mul, abs_mul, abs_mul, abs_two, abs_of_pos (hN q.1), abs_of_pos hXr]
+    rw [e, h]
+    simp only [hSdef, abs_mul, Real.abs_exp]
+    ring
+  have hsumint : Summable (fun q : ℕ × ℤ => ∫ t in Ioi (0 : ℝ), ‖termK12 a b X Y q t‖) := by
+    simp_rw [hnorm]
+    exact hS.abs.mul_left _
+  have hlim : ∀ t ∈ Ioi (0 : ℝ), HasSum (fun q => termK12 a b X Y q t)
+      (oddKernel (a : UnitAddCircle) (X * t) * evenKernel (b : UnitAddCircle) (Y * t)) :=
+    fun t ht => hasSum_termK12 a b hX hY ht
+  have hcont : ContinuousOn (fun t : ℝ => oddKernel (a : UnitAddCircle) (X * t) *
+      evenKernel (b : UnitAddCircle) (Y * t)) (Ioi 0) := by
+    refine ContinuousOn.mul ?_ ?_
+    · refine (continuousOn_oddKernel _).comp (by fun_prop) fun t ht => ?_
+      exact mul_pos hX ht
+    · refine (continuousOn_evenKernel _).comp (by fun_prop) fun t ht => ?_
+      exact mul_pos hY ht
+  have hae : ∀ᵐ t ∂(volume.restrict (Ioi (0 : ℝ))), HasSum (fun q => termK12 a b X Y q t)
+      (oddKernel (a : UnitAddCircle) (X * t) * evenKernel (b : UnitAddCircle) (Y * t)) :=
+    ae_restrict_of_forall_mem measurableSet_Ioi hlim
+  have hI : IntegrableOn (fun t : ℝ => oddKernel (a : UnitAddCircle) (X * t) *
+      evenKernel (b : UnitAddCircle) (Y * t)) (Ioi 0) :=
+    integrable_of_hasSum_summable_integral_norm hint hsumint
+      (hcont.aestronglyMeasurable measurableSet_Ioi) hae
+  refine ⟨hI, hS, ?_⟩
+  have h1 := hasSum_integral_of_summable_integral_norm hint hsumint
+  have h2 : ∫ t in Ioi (0 : ℝ), (∑' q, termK12 a b X Y q t) =
+      ∫ t in Ioi (0 : ℝ), oddKernel (a : UnitAddCircle) (X * t) *
+        evenKernel (b : UnitAddCircle) (Y * t) :=
+    setIntegral_congr_fun measurableSet_Ioi fun t ht => (hlim t ht).tsum_eq
+  rw [h2] at h1
+  simp_rw [hintval] at h1
+  exact h1.unique (hS.hasSum.mul_left (2 / X))
 
 /-- Roadmap K13: `L(1) = (1/(4p)) ∑_{i,j<p} wᵢⱼ (R(αᵢ, βⱼ/2) + R(αᵢ, (βⱼ+1)/2))`, with
 `αᵢ = (4i+1)/(4p)`, `βⱼ = (2j+1)/(2p)`. -/
