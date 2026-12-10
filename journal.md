@@ -165,3 +165,6 @@ identity (K).
   `TwistContinuation` is not), K15 `A_eq_assembly` in `TwistCentralValue.lean`, `A_eq := A_eq_assembly`.
   K10, K13 spell out the hypotheses of `IsLFunction` (defined downstream). Added `psi_eq_one_iff` (K14).
 **State.** 30 `sorry`, all K-lemmas. **Next.** K1 (`CotSeries.lean`).
+* **K1 proved** (`CotSeries.lean`): tail bound via `cot_pi_eq_exp_ratio`, analyticity off `ℤ[i]` by
+  `differentiableOn_tsum_of_summable_norm` on strips, meromorphy, residue `1` at `0` (`dslope`),
+  `1`-periodicity, oddness, `conj`. **State.** 23 `sorry`. **Next.** K2, K3.

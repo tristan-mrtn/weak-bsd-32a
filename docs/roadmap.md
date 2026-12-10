@@ -119,7 +119,7 @@ no Kronecker limit formula; every identity checked by `scripts/check_A_eq_plan.p
 
 | # | Lemma | Size | State |
 |---|---|---|---|
-| K1 | `cotZ`: tail bound from `pi_mul_cot_pi_q_exp`, analytic off `ℤ[i]`, meromorphic, principal part `1/u` at `0`; `1`-periodic, odd, commutes with `conj` (everywhere, junk values included) | medium–large | todo |
+| K1 | `cotZ`: tail bound from `pi_mul_cot_pi_q_exp`, analytic off `ℤ[i]`, meromorphic, principal part `1/u` at `0`; `1`-periodic, odd, commutes with `conj` (everywhere, junk values included) | medium–large | done (`CotSeries.lean`) |
 | K2 | `cotZ (u + i) = cotZ u − 2πi` (telescoping partial sums, `cot π(u ± Ni) → ∓i`) | small–medium | todo |
 | K3 | `R` is `ℤ²`-periodic, odd, even in `y`; for `y ∉ ℤ`, `R(x, y) = Σ_{m∈ℤ} Σ_{n≥1} 2π sin(2πnx) e^{−2πn|y+m|}` | medium | todo |
 | K4 | simple poles: `g/φ − g(z₀)/(φ'(z₀)(z − z₀))` has order `≥ 0` at a simple zero `z₀` of `φ` | small–medium | todo |
