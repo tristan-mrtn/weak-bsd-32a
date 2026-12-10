@@ -195,6 +195,20 @@ In both cases `A` is 2-integral (this is 4.5).
 
 That is, `S_p ≡ (p+1)/4 (mod 2)`. ∎
 
+## 5bis. What the main theorem really needs (simplification, to be checked)
+
+`InfiniteFamily` only needs `L(E_p, 1) ≠ 0` for `p ≡ 3 (mod 8)`. Not `S_p ∈ ℤ`, not `p ≡ 7 (mod 8)`.
+
+Suppose `L(E_p, 1) = 0`. Then (K) gives `A = i p(p+1)/4`, and `(p+1)/4` is odd, so
+`A²/2 = −p² ((p+1)/4)² / 2` is a rational number of 2-adic valuation `−1`. But §5.3 gives
+`v(A) = 1/2` for a prime above `2` of a number field containing `A`, so `A²/2` is 2-adically
+integral. Contradiction.
+
+So the proof needs only: (K); `A` algebraic (a sum of `x`-coordinates of `p`-torsion points); and the
+2-adic estimate of §5.3 for `p ≡ 3 (mod 8)`. A single valuation is enough: §4.1–4.4 (Galois action,
+Weil pairing, rationality, integrality at odd primes) and the case `p ≡ 7 (mod 8)` are not needed.
+The Lean statements `centralValue_rat` and `isIntegral_A_sq_div_two` will be replaced accordingly.
+
 ## 6. What Mathlib has and what it lacks (Mathlib `fc4f59e`)
 
 Present:

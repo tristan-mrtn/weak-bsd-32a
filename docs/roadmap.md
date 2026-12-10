@@ -62,7 +62,7 @@ Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
 | 3 | B: `finite_point` by 2-isogeny descent on `den x` (`Descent.lean`, `docs/descent.md`) | done |
 | 4 | A: continuation of `L(E_p, s)` (`TwistContinuation.lean`) | done |
 | 5 | A: Hecke and Gauss for `coeff` (`Hecke.lean`, `Gauss.lean`) | done |
-| 6 | A: local factors of Mathlib's `LFunction` (`LSeriesBridge.lean`) | 3 `sorry` |
+| 6 | A: local factors of Mathlib's `LFunction` (`LSeriesBridge.lean`): fully proved | done |
 | 7 | A: identity (K), rationality, integrality (`TwistCentralValue.lean`) | 3 `sorry` |
 
 Task 7 is the hardest: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates
@@ -71,12 +71,10 @@ Task 7 is the hardest: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.
 ## Remaining `sorry` to prove
 
 The project is finished only when `InfiniteFamily.infinite_setOf_weakBSDRankZero` no longer depends
-on `sorryAx` and moves from `InProgress.lean` to `Verify.lean`. Six `sorry` remain, and each must be
+on `sorryAx` and moves from `InProgress.lean` to `Verify.lean`. Three `sorry` remain, and each must be
 proved (none may be removed by weakening a statement, adding an axiom or silencing the linter):
 
-* `WeakBSD32a/LSeriesBridge.lean` (local factors of Mathlib's `LFunction`):
-  `LFunction_curve_isMultiplicative`, `LFunction_curve_prime_pow_good`,
-  `LFunction_curve_prime_pow_bad`.
+* `LSeriesBridge.lean` is now `sorry`-free.
 * `WeakBSD32a/TwistCentralValue.lean` (§3–5 of `docs/twist-central-value.md`):
   `A_eq` (identity (K)), `centralValue_rat`, `isIntegral_A_sq_div_two`.
 

@@ -33,3 +33,39 @@ positivity route unnecessary. `lake` warns when a file imports `Mathlib` without
 **Next.** The three local-factor lemmas (`LFunction_curve_isMultiplicative`, `_prime_pow_good`,
 `_prime_pow_bad`), then the central-value lemmas (`A_eq`, `centralValue_rat`,
 `isIntegral_A_sq_div_two`).
+
+## 2026-12-10 (continued)
+
+* **Critical reading of `docs/twist-central-value.md`.** The argument of §4 (rationality, integrality
+  at odd primes) and the case `p ≡ 7 (mod 8)` are not needed for non-vanishing: `A` algebraic and
+  `v(A) > 0` at one prime above `2` are enough (§5bis). The estimates of §5.3 come from Razar and
+  are not independently checked; they are the main risk.
+* **`LFunction_isMultiplicative` proved** (`LSeriesBridge.lean`). The residue field of the
+  completion at `v` has `ℓ` elements (`card_residue`, from `Rat.HeightOneSpectrum.primesEquiv` and
+  `PadicInt.residueField`), so each local factor `ofPowerSeries ℓ f`, with `f(0) = 1`, is
+  multiplicative.
+
+
+* **`LFunction_curve_prime_pow_bad` proved.** The Euler product at `ℓᵏ` is the local factor at `ℓ`
+  (`eulerProduct_apply_pow`, `LFunction_apply_prime_pow`). At `ℓ = 2` and `ℓ = p` the valuations
+  are `v(Δ) = exp(−6)` and `v(c₄) = exp(−a)`, `a > 0` (`valuation_natCast`); a change of variable
+  multiplies them by `u⁻¹²` and `u⁻⁴`, so no model has good or multiplicative reduction
+  (`no_good_no_mult`), the local polynomial is `1` (`localPolynomial_eq_one`) and the factor
+  vanishes at `ℓᵏ`.
+  **The statement now needs `p ≠ 2`**: for `p = 2` the curve `y² = x³ − 4x` has `v₂(Δ) = 12`, and
+  the valuations alone no longer exclude good reduction (integrality of the change of variable
+  would be needed). `p ≠ 2` is added to `LFunction_curve_eq`, `LFunction_curve_apply`,
+  `LSeries_curve_eq`; `isLFunction_iff` gets it from `p ≡ 3 (mod 4)`. The main statement is
+  unchanged.
+
+* **`LFunction_curve_prime_pow_good` proved; `LSeriesBridge.lean` is `sorry`-free.** Point count is
+  invariant under change of variable (`card_point_variableChange`); for `Δ` a unit the minimal model
+  reduces to `W₀ mod ℓ` (`card_reduction_minimal`), so `localPolynomial = 1 − aT + ℓT²` with
+  `a = ℓ + 1 − #E(𝔽_ℓ)` (`localPolynomial_of_isUnit_Δ`). For `curveR` (`y² = x³ − p²x` over the
+  completion's integers, `Δ = 64p⁶` a unit when `ℓ ∤ 2p`) the count over the residue field equals
+  that over `ZMod ℓ` (`card_points_curveR`), so `a = trace ℓ (p²)`.
+
+**State.** 3 `sorry`, all in `TwistCentralValue.lean` (`A_eq`, `centralValue_rat`,
+`isIntegral_A_sq_div_two`).
+**Next.** Rewrite the central-value statements per `docs/twist-central-value.md` §5bis, then attack
+identity (K).
