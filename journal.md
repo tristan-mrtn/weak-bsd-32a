@@ -157,3 +157,11 @@ identity (K).
   (K) checked by `scripts/check_A_eq_plan.py` (~2 min). K5 (sign of `℘'(z₁)`) is needed: algebra only gives
   `℘'(z₁)²`. Estimate 1100–1600 lines.
 **Next.** K-statements with `sorry` (new file), then K1…K15.
+
+## 2026-12-10 (orchestration, A_eq: K-statements)
+
+* **K1–K15 stated with `sorry`**, everything compiles: `CotSeries.lean` (`cotZ`, `R`; K1–K4, K9),
+  `DivisionValueSum.lean` (K5–K8, `sum_R_ne_zero`), `TwistValue.lean` (K10–K14; not a module, since
+  `TwistContinuation` is not), K15 `A_eq_assembly` in `TwistCentralValue.lean`, `A_eq := A_eq_assembly`.
+  K10, K13 spell out the hypotheses of `IsLFunction` (defined downstream). Added `psi_eq_one_iff` (K14).
+**State.** 30 `sorry`, all K-lemmas. **Next.** K1 (`CotSeries.lean`).

@@ -10,6 +10,9 @@ import WeakBSD32a.TwoIntegral
 import WeakBSD32a.DivisionPolyChange
 import WeakBSD32a.DivisionRoot
 import WeakBSD32a.TwistContinuation
+import WeakBSD32a.CotSeries
+import WeakBSD32a.DivisionValueSum
+import WeakBSD32a.TwistValue
 
 /-!
 # Non-vanishing of the central value of the twists `E_p`
@@ -64,10 +67,18 @@ theorem exists_continuation (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
     ∃ L, IsLFunction p L :=
   TwistContinuation.exists_continuation p Fact.out hp
 
-/-- The identity (K): `A = i (p(p+1)/4 + ε √p S)`. -/
-theorem A_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ} (hL : IsLFunction p L) :
+/-- Roadmap K15 (assembly, `docs/twist-central-value.md` §3bis.3): `A = i (p(p+1)/4 + ε √p S)`,
+from K1–K14 (`exists_inv_weierstrassP_sub_I_eq`, `re_const_div_eq`, `conj_A`, `sum_R_ne_zero`,
+`L_one_eq_sum_R`, `sum_weight_R_eq`, `psi_eq_one_iff`, `card_squares`, `sum_psi`). -/
+theorem A_eq_assembly (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ}
+    (hL : IsLFunction p L) :
     A p = I * (p * (p + 1) / 4 + (-1) ^ ((p + 1) / 4) * Real.sqrt p * centralValue p L) := by
   sorry
+
+/-- The identity (K): `A = i (p(p+1)/4 + ε √p S)`. -/
+theorem A_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ} (hL : IsLFunction p L) :
+    A p = I * (p * (p + 1) / 4 + (-1) ^ ((p + 1) / 4) * Real.sqrt p * centralValue p L) :=
+  A_eq_assembly p hp hL
 
 /-! ### §4–5: integrality -/
 
