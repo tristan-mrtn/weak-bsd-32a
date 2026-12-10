@@ -28,7 +28,7 @@ open WeakBSD32a
 
 -- docs/twist-central-value.md §5bis–5quater: the 2-adic estimate of `A` (an odd multiple of `A²/2` is integral)
 #print axioms TwistCentralValue.exists_odd_mul_isIntegral_A_sq_div_two
-#print axioms weierstrassP_Q
+#print axioms TwistCentralValue.weierstrassP_Q
 
 /-! ### The main statement has not changed
 
