@@ -17,9 +17,10 @@ equal to it on `3/2 < re s`.
 
 ## Remaining inputs (`sorry`)
 
+`finite_point` is proved (`WeakBSD32a.Descent`, `docs/descent.md`).
+
 * `LSeries_curve_eq`: Mathlib's `L`-series of `E_p` is the twisted series `∑ (p/n) aₙ n⁻ˢ`
   (point counts, and the reduction types at `2` and `p`);
-* the `sorry`s of `WeakBSD32a.Descent` (`E_p(ℚ)` is finite for `p ≡ 3 (mod 8)`);
 * the `sorry`s of `WeakBSD32a.TwistCentralValue`.
 -/
 

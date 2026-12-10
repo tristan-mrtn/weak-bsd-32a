@@ -76,13 +76,12 @@ Write `φ(x) = R/S` and `x = a/D` in lowest terms. Then `x² − (R/S)x − p² 
 `S a² = D(Ra + p²SD)`, so `D | S a²`, hence `D | S`.
 
 **Lemma 5b.** If `X ∈ S'` is a square then `den X < den ψ(X)`.
-Write `X = R/S` and `ψ(X) = a/D` in lowest terms. Then `4XD·a = D·(X² + 4p²)·…` clears to
-`4RaS = D(R² + 4p²S²)`, so `S | D R²`, hence `S | D`. If `S = D`, then `4Ra = R² + 4p²S²`, so
-`R | 4p²` (since `gcd(R, S) = 1`). Also `R = t²` is a square, so `t | 2p`, i.e. `t ∈ {1, 2, p, 2p}`:
-* `R = 1`: `4a = 1 + 4p²S²` is impossible mod 2;
-* `R = 4`: `4 | p²S²` forces `S` even, but `gcd(4, S) = 1`;
-* `R = p²`: `4a = p² + 4S²` is impossible mod 2;
-* `R = 4p²`: `4a = 4p² + S²` forces `S` even, but `gcd(4p², S) = 1`.
+Write `X = R/S` and `ψ(X) = a/D` in lowest terms. Clearing denominators in `4Xψ(X) = X² + 4p²`
+gives `4RaS = D(R² + 4p²S²)`. So `S | DR²`, hence `S | D`. If `S = D`, then `4Ra = R² + 4p²S²`,
+and parity is enough (only `p` odd is used):
+* if `R` is odd, then `R² = 4(Ra − p²S²)` is even, which is impossible;
+* if `R` is even, then `S` is odd (`gcd(R, S) = 1`). `R = t²` is a square, so `t` is even and
+  `R = 4t'²`. Then `p²S² = 4(t'²a − t'⁴)` is even, but `p` and `S` are odd.
 
 ## 6. The descent
 
