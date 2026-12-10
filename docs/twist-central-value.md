@@ -364,6 +364,219 @@ are already needed for "A algebraic" in §5bis. Alternative to Lemma T: F2b for 
 "a change of variables is a group isomorphism" (needs `t`), or the formal group of `E'` (Silverman
 VII.3.1: the kernel of reduction has no torsion of order prime to 2); neither is in Mathlib.
 
+## 5quater. Plan for T4 (`isRoot_preΨ'_x`)
+
+**Goal** (`TwistCentralValue.lean`): for `p` prime, `p % 4 = 3` (only `p` odd is used) and
+`β ∈ squares p`, `((W₁.map (Int.castRingHom ℂ)).preΨ' p).eval (x p β) = 0`. Here `x p β = ℘(z₀)`,
+`z₀ := (a + b i)ϖ/p`, `(a, b) := (β.1.val, β.2.val) ≠ (0, 0)` (`zero_notMem_squares`).
+Notation: `Λ = squareLattice.lattice`, `℘ = ℘[squareLattice]`, `℘' = ℘'[squareLattice]`,
+`h₁ := ϖ/2 = ω₁/2`, `h₂ := iϖ/2 = ω₂/2`; over `ℂ`, `E₁ := W₁.map (Int.castRingHom ℂ)` has
+`b = (0, −2, 0, −1)`, so `Ψ₂Sq = 4X³ − 4X`, `Ψ₃ = 3X⁴ − 6X² − 1`, `preΨ₄ = 2X⁶ − 10X⁴ − 10X² + 2`,
+and `℘'² = 4℘³ − 4℘` (`g₂ = 4`, `g₃ = 0`).
+
+### 5quater.1 What Mathlib has (checked by `grep` in the pinned Mathlib)
+
+* `Analysis/SpecialFunctions/Elliptic/Weierstrass.lean` (namespace `PeriodPair`): `lattice`, `mem_lattice`,
+  `mul_ω₁_add_mul_ω₂_mem_lattice` (`α ω₁ + β ω₂ ∈ Λ ↔ α.den = 1 ∧ β.den = 1`, `α β : ℚ`),
+  `ω₁_div_two_notMem_lattice`, `ω₂_div_two_notMem_lattice`, `isClosed_lattice`,
+  `compl_lattice_sdiff_singleton_mem_nhds`; `℘[L - l₀]` = `weierstrassPExcept` with
+  `weierstrassPExcept_add` (`℘[L - l₀] z + (1/(z - l₀)² - 1/l₀²) = ℘ z`), `weierstrassPExcept_def`,
+  `weierstrassPExcept_neg`, `weierstrassPExcept_zero` (`℘[L - l₀] 0 = 0`), `analyticAt_weierstrassPExcept`,
+  `iteratedDeriv_weierstrassPExcept_self`, `iteratedDeriv_derivWeierstrassPExcept_self` (Taylor
+  coefficients of `℘ − 1/z²` at `0`: this is all the "Laurent expansion" there is);
+  `weierstrassP_neg`, `weierstrassP_add_coe`, `weierstrassP_sub_coe`, `periodic_weierstrassP`,
+  `weierstrassP_zero`, `weierstrassP_coe`, `derivWeierstrassP_neg`, `derivWeierstrassP_add_coe`,
+  `deriv_weierstrassP` (`deriv ℘ = ℘'`), `differentiableOn_weierstrassP`, `analyticOnNhd_weierstrassP`,
+  `analyticOnNhd_derivWeierstrassP` (on `Λᶜ`), `meromorphic_weierstrassP`, `meromorphic_derivWeierstrassP`
+  (both `fun_prop`), `order_weierstrassP` (`meromorphicOrderAt ℘ l₀ = -2` for `l₀ ∈ Λ`),
+  `ite_eq_one_sub_sq_mul_weierstrassP`, `G`, `G_eq_zero_of_odd`, `g₂`, `g₃`, `derivWeierstrassP_sq`.
+  The only "elliptic without poles ⇒ constant" argument is the **private** `relation_eq_zero`. No
+  addition formula, no `ζ`, no `σ`.
+* Liouville: `Differentiable.apply_eq_apply_of_bounded` (`Analysis/Complex/Liouville.lean`);
+  boundedness of periodic functions: `IsZLattice.isCompact_range_of_periodic`
+  (`Algebra/Module/ZLattice/Basic.lean`). No standalone "doubly periodic entire ⇒ constant".
+* Meromorphic API: `meromorphicOrderAt`, `meromorphicOrderAt_mul`, `meromorphicOrderAt_add` (`min ≤`),
+  `meromorphicOrderAt_pow`, `meromorphicOrderAt_inv`, `meromorphicOrderAt_deriv`,
+  `meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt`, `AnalyticAt.meromorphicOrderAt_eq`,
+  `AnalyticAt.meromorphicOrderAt_nonneg`, `AnalyticAt.of_meromorphicOrderAt_pos`,
+  `MeromorphicAt.meromorphicOrderAt_nonneg_iff`, `meromorphicOrderAt_eq_top_iff`,
+  `MeromorphicOn.meromorphicOrderAt_ne_top_of_isPreconnected`,
+  `MeromorphicAt.eventually_eq_zero_or_eventually_ne_zero`, `MeromorphicAt.comp_analyticAt`,
+  `tendsto_cobounded_of_meromorphicOrderAt_neg`; normal forms `toMeromorphicNFOn`,
+  `toMeromorphicNFOn_eq_toMeromorphicNFAt_on_nhds`, `MeromorphicOn.toMeromorphicNFOn_eq_self_on_nhdsNE`,
+  `MeromorphicAt.meromorphicOrderAt_nonneg_iff_analyticAt_toMeromorphicNFAt`. Calculus:
+  `natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero`, `iteratedDeriv_comp_neg`,
+  `iteratedDeriv_comp_add_const`, `iteratedDeriv_comp_sub_const`, `iteratedDeriv_fun_mul`,
+  `iteratedDeriv_succ`, `iteratedDeriv_one`, `Filter.EventuallyEq.deriv_eq`, `AnalyticAt.deriv`;
+  `ContinuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE`. **No** argument principle, no residues.
+* `AlgebraicGeometry/EllipticCurve/DivisionPolynomial/{Basic,Degree}.lean`: `ψ₂`, `Ψ₂Sq`, `Ψ₃`, `preΨ₄`,
+  `preΨ' n = preNormEDS' (Ψ₂Sq ^ 2) Ψ₃ preΨ₄ n`, `preΨ`, `ΨSq`, `Ψ`, `Φ`, `ψ = normEDS ψ₂ (C Ψ₃) (C preΨ₄)`,
+  `φ`, their recursions (`preΨ'_odd`, `preΨ'_even`, `ΨSq_odd`, `Φ_ofNat`, …), `map_*`, `baseChange_*`,
+  `natDegree_preΨ'`, `leadingCoeff_preΨ'`. Nothing relates them to `[n]P` or to `℘`.
+* `NumberTheory/EllipticDivisibilitySequence.lean`: `IsEllipticNet.rel W p q r s`, `IsEllipticNet`,
+  `IsEllipticSequence` (`∀ p q r, rel W p q r 0 = 0`), `IsEllipticSequence.normEDS` (the canonical
+  `normEDS b c d` satisfies **every** relation `rel p q r 0`), `IsEllipticNet.normEDS`,
+  `IsEllipticSequence.ext` (uniqueness from `W 1 … W 4`), `IsEllipticDvdSequence.eq_smul_normEDS`,
+  `normEDS_ofNat` (`normEDS b c d n = preNormEDS' (b ^ 4) c d n * if Even n then b else 1`),
+  `normEDS_zero/one/two/three/four`, `map_preNormEDS'`, `map_normEDS`.
+
+### 5quater.2 Route
+
+Rejected: (a) the addition formula with `℘'`, then `℘(nz) = Φₙ/ΨSqₙ`: the induction needs `℘'(nz)`
+(the `ωₙ` polynomial, absent from Mathlib) or the symmetric formulas below anyway, and the pole
+analysis of `℘(u+v)` needs Taylor terms up to order 4. (b) `ψₙ = σ(nz)/σ(z)^{n²}`: no `σ` in Mathlib.
+Uniformisation + `[n]P = O ⇒ ψₙ(P) = 0` (F1 + F2b): F2b is an algebraic theorem absent from Mathlib.
+
+**Chosen** (variant of (b)/(c), only values of `℘`): one Liouville identity, the quadratic whose roots
+are `℘(u ± v)`:
+
+> **(Q)** for `u, v, u + v, u − v ∉ Λ` and all `T ∈ ℂ`:
+> `(℘(u+v) − T)(℘(u−v) − T)(℘u − ℘v)² = Q(℘u, ℘v, T)`, where
+> `Q(a, b, c) := (a−b)²c² − 2(a+b)(ab−1)c + (ab+1)²`
+> `= a²b² + b²c² + c²a² − 2abc(a+b+c) + 2(ab+bc+ca) + 1`, **symmetric** in `a, b, c`.
+
+(Equivalently `℘(u+v) + ℘(u−v) = 2(a+b)(ab−1)/(a−b)²`, `℘(u+v)℘(u−v) = (ab+1)²/(a−b)²`; for a general
+lattice `Q` gains `(g₂/2 − 2)(ab+bc+ca) + g₃(a+b+c) + g₂²/16 − 1`.) It needs no `℘'`, and the pole
+analysis at `u = 0` stops at the coefficient of `u⁻²` (one second derivative, `℘'' = 6℘² − 2`).
+Then, for `z` with `z, 2z, …, Nz ∉ Λ`, `W_n := normEDS (℘'z) (Ψ₃(℘z)) (preΨ₄(℘z)) n` satisfies
+
+> **C(N)** `W_{N+1} W_{N−1} = W_N² (℘z − ℘(Nz))`,
+
+by induction using only `rel W (N−1) 2 1 0 = 0` (Mathlib) and (Q) at `((N−1)z, z)`, `T = ℘z`.
+**No limit argument at the end**: at `z₀` itself, `℘((p−1)z₀) = ℘(−z₀) = ℘(z₀)`, so C(p−1) gives
+`W_p W_{p−2} = 0` with `W_{p−2} ≠ 0`, and `W_p = f_p(℘z₀)` (`p` odd). No `Φₙ`, `ΨSqₙ`, `ωₙ`, `σ`,
+uniformisation or argument principle.
+
+Checks (scratch scripts, not committed): (Q) numerically from the Laurent series of `℘` (`g₂ = 4`,
+`g₃ = 0`, error `< 10⁻²⁷` at random `u, v`); `sympy`: symmetry of `Q`,
+`Q(a,b,b) = (b²+1)² − a(4b³ − 4b)`, `S(a,a) = 4a³ − 4a`, the base cases C(2), C(3) and the
+induction step of L9 (exact rational-function identities).
+
+### 5quater.3 Lemmas
+
+**L1 (elliptic Liouville).** *Statement.* `L : PeriodPair`, `f : ℂ → ℂ`, `Meromorphic f`,
+`∀ z, ∀ l ∈ L.lattice, f (z + l) = f z`, `∀ z, 0 ≤ meromorphicOrderAt f z`. Then
+`∃ c, ∀ z, AnalyticAt ℂ f z → f z = c`.
+*Proof.* `g := toMeromorphicNFOn f univ`. (1) `g` is analytic at every `z`:
+`toMeromorphicNFOn_eq_toMeromorphicNFAt_on_nhds` + `meromorphicOrderAt_nonneg_iff_analyticAt_toMeromorphicNFAt`.
+(2) `g =ᶠ[𝓝[≠] z] f` (`MeromorphicOn.toMeromorphicNFOn_eq_self_on_nhdsNE`). (3) `g (z + l) = g z`: both
+sides are continuous at `z` and agree on `𝓝[≠] z` (by (2) and periodicity of `f`; `(· + l)` maps
+`𝓝[≠] z` into `𝓝[≠] (z + l)`), so they agree at `z` (`ContinuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE`
+or `tendsto_nhds_unique`). (4) As in Mathlib's `relation_eq_zero`:
+`Differentiable.apply_eq_apply_of_bounded` with `(IsZLattice.isCompact_range_of_periodic L.lattice g _ _).isBounded`,
+so `g = const c`. (5) If `f` is analytic at `z`, `f z = g z` by (2) and continuity. *Size:* medium.
+*Reusable for (K)* (K3: the `ζ` addition formula is an elliptic identity in `u`).
+
+**L2 (`℘'` is not locally zero).** *Statement.* `∀ z, ∀ᶠ w in 𝓝[≠] z, ℘'[L] w ≠ 0`.
+*Proof.* `meromorphicOrderAt ℘'[L] 0 = -3` from `meromorphicOrderAt_deriv` (`n = -3`), `order_weierstrassP`,
+`deriv_weierstrassP`; so `≠ ⊤` at `0`, hence everywhere by
+`MeromorphicOn.meromorphicOrderAt_ne_top_of_isPreconnected` (`U = univ`); conclude with
+`MeromorphicAt.eventually_eq_zero_or_eventually_ne_zero` and `meromorphicOrderAt_eq_top_iff`.
+*Size:* small. *Reusable.*
+
+**L3 (`℘''`).** *Statement.* `z ∉ L.lattice → deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2`.
+*Proof.* For `w ∉ Λ`, `h := ℘'² − 4℘³ + g₂℘ + g₃` vanishes on a neighbourhood of `w`
+(`derivWeierstrassP_sq`, `isClosed_lattice`), so `deriv h w = 0` (`Filter.EventuallyEq.deriv_eq`), and the
+chain rule (`deriv_weierstrassP`, differentiability from `analyticOnNhd_*`) gives
+`℘'(w)·(℘''(w) − 6℘(w)² + g₂/2) = 0`. The bracket is continuous at `z` (`AnalyticAt.deriv`) and
+vanishes on `𝓝[≠] z` by L2, so it vanishes at `z`. *Size:* small–medium. *Reusable.*
+
+**L4 (removing the pole at `0`).** *Statement.* `c₂ c₁ c₀ : ℂ → ℂ` analytic at `0`, `c₂` and `c₁` even
+(`∀ u, c (-u) = c u`), `c₂ 0 = 0`, `iteratedDeriv 2 c₂ 0 + 2 * c₁ 0 = 0`. Then
+`0 ≤ meromorphicOrderAt (fun u ↦ c₂ u * ℘[L] u ^ 2 + c₁ u * ℘[L] u + c₀ u) 0`.
+*Proof.* `R := ℘[L - 0]` is analytic at `0` (`analyticAt_weierstrassPExcept`), `R 0 = 0`
+(`weierstrassPExcept_zero`), even (`weierstrassPExcept_neg`, `neg_zero`), and `℘ u = R u + 1/u²` for
+**all** `u` (`weierstrassPExcept_add ⟨0, zero_mem _⟩`; `1/0 = 0`). So the function is
+`u⁻⁴·N u + H u`, `N := c₂ + c₁·u²`, `H := c₂·(2R·u⁻² + R²) + c₁·R + c₀`.
+`analyticOrderAt N 0 ≥ 4` by `natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero`: order 0 is `c₂ 0 = 0`,
+orders 1, 3 vanish by evenness (`iteratedDeriv_comp_neg`, as in Mathlib's `analyticAt_relation_zero`),
+order 2 is `iteratedDeriv 2 c₂ 0 + 2 c₁ 0` (`iteratedDeriv_fun_mul`). Likewise
+`analyticOrderAt R 0 ≥ 2`. Conclude with `AnalyticAt.meromorphicOrderAt_eq`, `meromorphicOrderAt_mul`,
+`meromorphicOrderAt_inv` / `meromorphicOrderAt_zpow_id_sub_const`, `meromorphicOrderAt_add`.
+*Size:* medium. *Reusable* (any identity between even elliptic functions with a double pole of `℘`).
+
+**L5 ((Q) up to a constant).** *Statement.* `v ∉ Λ`, `T : ℂ`,
+`F u := (℘(u+v) − T)(℘(u−v) − T)(℘u − ℘v)² − Q(℘u, ℘v, T)`. Then
+`∃ c, ∀ u, u ∉ Λ → u + v ∉ Λ → u − v ∉ Λ → F u = c`.
+*Proof.* L1 applied to `F`. Meromorphic: `fun_prop` with `meromorphic_weierstrassP`,
+`MeromorphicAt.comp_analyticAt`. Periodic: `weierstrassP_add_coe`. Orders `≥ 0`:
+(A) `u₀, u₀ ± v ∉ Λ`: `F` analytic (`analyticOnNhd_weierstrassP`), `AnalyticAt.meromorphicOrderAt_nonneg`.
+(B) `u₀ ∉ Λ`, `u₀ + v ∈ Λ` or `u₀ − v ∈ Λ`: `℘u₀ = ℘v` (`weierstrassP_add_coe`, `weierstrassP_neg`), so
+`g := ℘ − ℘v` is analytic at `u₀` with `g u₀ = 0`, order `≥ 1`; if moreover `2v ∈ Λ` (then both
+`℘(u ± v)` have a pole at `u₀`), `g' u₀ = ±℘'(v) = 0` (`derivWeierstrassP_neg`, `derivWeierstrassP_add_coe`),
+order `≥ 2`. Each `℘(u ± v) − T` has order `≥ −2` at `u₀` (`order_weierstrassP`,
+`meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt`, `meromorphicOrderAt_add`) and `≥ 0` where the
+argument is not in `Λ`; so the product has order `≥ 0` (`meromorphicOrderAt_mul`), and `Q(℘u, ℘v, T)` is
+analytic at `u₀`. (C) `u₀ ∈ Λ`: by periodicity reduce to `u₀ = 0`
+(`meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt`), then L4 with `b := ℘v`,
+`M u := (℘(u+v) − T)(℘(u−v) − T)` (even by `weierstrassP_neg`, analytic at `0` as `v ∉ Λ`) and
+`c₂ = M − (T−b)²`, `c₁ = −2bM + 2bT² + 2b²T − 2T − 2b`, `c₀ = b²M − b²T² − 2bT − 1` (so `F = c₂℘² + c₁℘ + c₀`
+by `ring`). `c₂ 0 = 0`; `iteratedDeriv 2 M 0 = 2(b−T)℘''(v) − 2℘'(v)²` (two `HasDerivAt` steps; `℘'(−v) = −℘'(v)`,
+`℘''(±v) = 6b² − 2` by L3 at `v` and `−v`); with `℘'(v)² = 4b³ − 4b` the condition of L4 is
+`2(b−T)(6b²−2) − 2(4b³−4b) + 2(−2b(b−T)² + 2bT² + 2b²T − 2T − 2b) = 0` (`ring`).
+*Size:* **large** (the hardest lemma: bookkeeping of orders and the second derivative).
+
+**L6 ((Q)).** *Statement.* For `u, v, u + v, u − v ∉ Λ` and all `T`, `F(u; v, T) = 0`.
+*Proof.* Let `c(v)` be the constant of L5 (for fixed `T`). `F(u; v) = F(v; u)` (`weierstrassP_neg`;
+`Q(a,b,T) = Q(b,a,T)` by `ring`), and `F(u; v)` is `Λ`-periodic in `v`. Half periods: `h₁, h₂, h₁ ± h₂ ∉ Λ`
+(`mul_ω₁_add_mul_ω₂_mem_lattice` with `±1/2`), `℘h₁ = 1` (`weierstrassP_half`), `℘h₂ = −1`
+(`weierstrassP_I_mul`), `℘(h₁ ± h₂) = 0` (`weierstrassP_varpi_div_one_add_I`, `varpi_div_one_add_I`,
+periodicity). So `c(h₂) = F(h₁; h₂) = (0 − T)²·(1 − (−1))² − Q(1, −1, T) = 4T² − 4T² = 0`. For `v ∉ Λ`: if `v ± h₂ ∉ Λ`,
+`F(u; v) = c(v) = F(h₂; v) = F(v; h₂) = c(h₂) = 0`; otherwise `v − h₂ ∈ Λ` (as `2h₂ ∈ Λ`) and
+`F(u; v) = F(u; h₂) = c(h₂) = 0`. *Size:* small–medium. *Reusable* (with L7a it is the symmetric half of
+the addition theorem).
+
+**L7 (corollaries of (Q); all use `℘'² = 4℘³ − 4℘`, i.e. `derivWeierstrassP_sq`, `g₂_squareLattice`,
+`g₃_squareLattice`).**
+(a) *S-form:* `(℘(u+v) + ℘(u−v))(℘u − ℘v)² = 2(℘u + ℘v)(℘u℘v − 1)` (L6 at `T = 0, 1`, `linear_combination`).
+(b) *`℘u = ℘v` with `u, v, u ± v ∉ Λ` ⇒ `℘'(v) = 0`* ((a) gives `0 = 4a³ − 4a = ℘'(v)²`).
+(c) *Duplication:* `z, 2z ∉ Λ ⇒ ℘(2z)℘'(z)² = (℘(z)² + 1)²`. First for `3z ∉ Λ`: L6 at `(2z, z)`,
+`T = ℘z` gives `0 = Q(℘2z, ℘z, ℘z) = (℘z² + 1)² − ℘2z·(4℘z³ − 4℘z)`. Then for `3z ∈ Λ` by continuity:
+`3w ∉ Λ` on `𝓝[≠] z` (`compl_lattice_sdiff_singleton_mem_nhds (3 * z)` pulled back along `w ↦ 3w`), both
+sides continuous at `z` (`analyticOnNhd_weierstrassP` at `z`, `2z`).
+(d) *`z, 2z ∉ Λ ⇒ ℘'(z) ≠ 0`* (square lattice): otherwise `e := ℘z ∈ {0, 1, −1} = {℘(h₁+h₂), ℘h₁, ℘h₂}`;
+pick that half period `h`; `z ± h ∈ Λ` would give `2z ∈ Λ`; else L6 at `(z, h)`, `T = 0`, gives
+`0 = (e² + 1)² ∈ {1, 4}`.
+*Size:* small each ((c) small–medium).
+
+**L8 (`normEDS` and `preΨ'`).** *Statement.* `x b : ℂ` with `b ^ 2 = 4x³ − 4x`; then for all `n : ℕ`,
+`normEDS b (E₁.Ψ₃.eval x) (E₁.preΨ₄.eval x) n = (E₁.preΨ' n).eval x * if Even n then b else 1`; and the
+explicit `E₁.Ψ₂Sq.eval x = 4x³ − 4x`, `E₁.Ψ₃.eval x = 3x⁴ − 6x² − 1`, `E₁.preΨ₄.eval x = 2x⁶ − 10x⁴ − 10x² + 2`.
+*Proof.* `normEDS_ofNat`; `preΨ'` unfolds to `preNormEDS' (Ψ₂Sq ^ 2) Ψ₃ preΨ₄`; `map_preNormEDS'` with
+`Polynomial.evalRingHom x`; `b ^ 4 = (b ^ 2) ^ 2`. Explicit values: `simp [Ψ₂Sq, Ψ₃, preΨ₄, W₁, b₂, b₄, b₆, b₈]`
+as in `DivisionPolyChange.lean`. *Size:* small.
+
+**L9 (x-multiplication formula C(N)).** *Statement.* `N ≥ 2`, `∀ k ∈ [1, N], (k : ℂ) * z ∉ Λ`; `x := ℘z`,
+`W : ℤ → ℂ := normEDS (℘'z) (E₁.Ψ₃.eval x) (E₁.preΨ₄.eval x)`, `X k := ℘(k z)`. Then `∀ k ∈ [1, N]`,
+`W k ≠ 0 ∧ W (k+1) * W (k−1) = W k ^ 2 * (x − X k)`.
+*Proof.* `b := ℘'z ≠ 0` by L7d. Strong induction on `k`. `k = 1`: `W 0 = 0`. `k = 2`:
+`W 3 = Ψ₃(x) = b²(x − X 2)` is L7c (+ L8 values, ODE). `k = 3` (only if `N ≥ 3`, so `3z ∉ Λ`):
+the goal is `preΨ₄(x)·b² = Ψ₃(x)²·(x − X 3)` (`normEDS_four` is `d * b`): L7a at `(2z, z)` and L7c, then
+`field_simp; linear_combination`.
+`k ≥ 4`: `IsEllipticSequence.normEDS _ _ _ (k−1) 2 1` unfolded with `IsEllipticNet.rel` gives
+`W(k+1)W(k−3) − W k W(k−2) W 2² + W 3 W(k−1)² = 0`; with C(k−1), C(k−2), C(2), L7c and L6 at
+`((k−1)z, z)`, `T = x` (i.e. `(x − X k)(x − X(k−2))(x − X(k−1))² = (x²+1)² − X(k−1)·b²`), the goal times
+`W(k−3)W(k−2)²` is an identity; cancel (`W(k−3), W(k−2), W(k−1) ≠ 0`). Non-vanishing:
+`W(k+1) = W k²(x − X k)/W(k−1)` and `x ≠ X k` by L7b at `(k z, z)` (needs `(k+1)z ∉ Λ`, i.e. `k + 1 ≤ N`).
+*Size:* medium.
+
+**L10 (assembly).** *Statement:* `isRoot_preΨ'_x`.
+*Proof.* (i) `k z₀ = (ka/p)ω₁ + (kb/p)ω₂ ∉ Λ` for `1 ≤ k ≤ p − 1` (`mul_ω₁_add_mul_ω₂_mem_lattice`; `p` prime,
+`(a, b) ≢ 0 mod p`, `ZMod.val_lt`). (ii) `℘((p−1)z₀) = ℘z₀`: `(p−1)z₀ = −z₀ + (aω₁ + bω₂)`
+(`weierstrassP_add_coe`, `weierstrassP_neg`). (iii) L9 with `N = p − 1 ≥ 2`, `k = p − 1`:
+`W p · W(p−2) = W(p−1)²·0`, `W(p−2) ≠ 0`, so `W p = 0`. (iv) L8 (`p` odd): `W p = (E₁.preΨ' p).eval (℘z₀)`,
+and `x p β = ℘z₀` by `unfold x`. For `p = 3` this is C(2) with `W 1 = 1`. *Size:* small–medium.
+
+**Summary.** 10 lemmas: L5 large; L1, L4, L9 medium; L3, L6, L10 small–medium; L2, L7, L8 small
+(rough total 600–900 lines). Hardest: L5 (with L4). UNVERIFIED: the Lean behaviour of `fun_prop` for
+`fun u ↦ ℘(u + v)` and of the order bookkeeping in L4/L5 (sizes are estimates); (Q) for a general
+lattice (only the square lattice is checked; L6 uses the square-lattice half-period values).
+**Reusable for (K)** (§3.2, K3): L1 (`ζ(u+v) − ζ(u) − ζ(v) − ½(℘'u − ℘'v)/(℘u − ℘v)` is elliptic in `u`), L2,
+L3, L4 (template; `ζ` needs a simple-pole analogue), L6/L7a. The difference formula
+`(℘(u+v) − ℘(u−v))(℘u − ℘v)² = −℘'u℘'v` (needed with L7a for the full addition formula, hence for
+K3) is **not** in this plan: same proof as L5 with an odd variant of L4 and `℘''' = 12℘℘'` (from L3);
+its constant is `0` by oddness.
+
 ## 6. What Mathlib has and what it lacks (Mathlib `fc4f59e`)
 
 Present:

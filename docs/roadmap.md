@@ -89,9 +89,16 @@ proved (none may be removed by weakening a statement, adding an axiom or silenci
 | T1 | `TwoIntegral` is a subring of `ℂ` containing `I` and the algebraic integers | small | done (`TwoIntegral.lean`) |
 | T2 | `TwoIntegral α`, `1 + (1+i)α ≠ 0` ⇒ `TwoIntegral (1 + (1+i)α)⁻¹` (constant term of the shifted polynomial is odd) | medium | done (`TwoIntegral.lean`) |
 | T3 | `s`, `s⁻¹` are `TwoIntegral`; `1/(1+i)` is not | small | done (`TwoIntegral.lean`) |
-| T4 | `isRoot_preΨ'_x`: `x_β` is a root of `preΨ'_p` of `y² = x³ − x` (Mathlib has no link between division polynomials and `[n]P`) | **large** | `sorry` |
-| T4a | addition formula for `℘` (doubly periodic entire ⇒ constant) | large | |
-| T4b | `℘(nz) = Φₙ(℘ z)/ΨSqₙ(℘ z)` by induction with Mathlib's recursions | large | |
+| T4 | `isRoot_preΨ'_x`: `x_β` is a root of `preΨ'_p` of `y² = x³ − x` (Mathlib has no link between division polynomials and `[n]P`). Plan: `docs/twist-central-value.md` §5quater (only `℘`-values, no `Φₙ`, `ω`, `σ`, uniformisation) | **large** | `sorry` |
+| T4a | L1: elliptic Liouville: `f` meromorphic, `Λ`-periodic, order `≥ 0` everywhere ⇒ `f = c` where analytic (`toMeromorphicNFOn`, `IsZLattice.isCompact_range_of_periodic`, `Differentiable.apply_eq_apply_of_bounded`); reusable for K3 | medium | |
+| T4b | L2, L3: `℘'` not locally zero; `℘'' = 6℘² − g₂/2` off `Λ` (differentiate `derivWeierstrassP_sq`) | small | |
+| T4c | L4: pole removal at `0`: `c₂℘² + c₁℘ + c₀` (`cᵢ` analytic, `c₂`, `c₁` even) has order `≥ 0` if `c₂(0) = 0`, `c₂''(0) + 2c₁(0) = 0` (`℘ = ℘[L - 0] + 1/u²`) | medium | |
+| T4d | L5: `(℘(u+v) − T)(℘(u−v) − T)(℘u − ℘v)² − Q(℘u, ℘v, T)` is constant in `u` (T4a; orders at `±v + Λ`; T4c at `Λ` with T4b) | **large** | |
+| T4e | L6: the constant is `0` (symmetry in `u ↔ v`, half periods `ϖ/2`, `iϖ/2`): identity (Q), `Q` symmetric | small–medium | |
+| T4f | L7: from (Q): `℘(u+v) + ℘(u−v)` formula; `℘u = ℘v ⇒ ℘'v = 0`; duplication `℘(2z)℘'(z)² = (℘(z)²+1)²` (`z, 2z ∉ Λ`); `℘'(z) ≠ 0` for `z, 2z ∉ Λ` | small | |
+| T4g | L8: `normEDS (℘'z) (Ψ₃(℘z)) (preΨ₄(℘z)) n = preΨ'_n(℘z)·(℘'z if n even)` (`normEDS_ofNat`, `map_preNormEDS'`) | small | |
+| T4h | L9: `W_{N+1}W_{N−1} = W_N²(℘z − ℘(Nz))`, `W_N ≠ 0` for `z, …, Nz ∉ Λ`, by induction with `IsEllipticSequence.normEDS` (`rel (N−1) 2 1 0`) and (Q) | medium | |
+| T4i | L10: at `z₀ = βϖ/p`: `℘((p−1)z₀) = ℘(z₀)`, so `W_p W_{p−2} = 0`, `W_{p−2} ≠ 0`; conclude with T4g | small–medium | |
 | T5 | Lemma T: `preΨ'_n(W₁)(μX + r) = μ^e · preΨ'_n(W')`, `W'` over `ℤ[i]`, leading coefficient `p`; so a root `z` of `preΨ'_p(W₁)` has `TwoIntegral ((z − r)/2)` | medium | done (`DivisionPolyChange.lean`) |
 | T6 | `x_β² + 1 = κ(1 + (1+i)T_β)` with `TwoIntegral T_β` (`T_β = (1−2i)Y(Y+r)`, `Y = (x_β − r)/2`), and `x_β² + 1 ≠ 0` | small | done (`TwistCentralValue.lean`) |
 | T7a | a rotation-invariant sum over a rotation-stable set without `0` is `4 Σ_D` (`exists_sum_eq_four_mul`) | medium | done (`DivisionValues.lean`) |

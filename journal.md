@@ -124,4 +124,8 @@ identity (K).
   "a root of a polynomial with integral coefficients and odd leading coefficient is `TwoIntegral`".
   `TwoIntegral.intro` added: definitions are not exposed across modules.
 **State.** 2 `sorry`: `A_eq`, `isRoot_preΨ'_x` (T4).
-**Next.** Break T4 down (addition formula for `℘`, `℘(nz)` via division polynomials).
+* **Plan for T4** (`docs/twist-central-value.md` §5quater, roadmap T4a–T4i): only values of `℘`. Identity
+  (Q) `(℘(u+v)−T)(℘(u−v)−T)(℘u−℘v)² = Q(℘u,℘v,T)` by Liouville, then
+  `W_{N+1}W_{N−1} = W_N²(℘z − ℘(Nz))` for `W = normEDS(℘', Ψ₃(℘), preΨ₄(℘))`; at `z₀ = βϖ/p`,
+  `℘((p−1)z₀) = ℘(z₀)` gives `W_p = preΨ'_p(℘ z₀) = 0`. (Q) checked numerically, the induction by sympy.
+**Next.** T4a (Liouville for elliptic functions), then the other T4 lemmas in order.
