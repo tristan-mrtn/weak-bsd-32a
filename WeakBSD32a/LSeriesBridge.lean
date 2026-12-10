@@ -64,6 +64,50 @@ theorem heckeSeq_mul {u : ℤ} (hu : u ^ 2 = 1) (a q : ℤ) (k : ℕ) :
       rw [ih (k + 1) (by omega), ih k (by omega)]
       linear_combination (q * u ^ k * heckeSeq a q k) * hu
 
+open Polynomial in
+/-- The `k`-th coefficient of `1/(1 - aT + qT²)` is `heckeSeq a q k`. -/
+theorem coeff_invOfUnit_quadratic (a q : ℤ) (k : ℕ) :
+    PowerSeries.coeff k (PowerSeries.invOfUnit (((1 - C a * X + C q * X ^ 2 : ℤ[X])) : PowerSeries ℤ) 1) =
+      heckeSeq a q k := by
+  set f := PowerSeries.invOfUnit (((1 - C a * X + C q * X ^ 2 : ℤ[X])) : PowerSeries ℤ) 1 with hf
+  have hmul : (((1 - C a * X + C q * X ^ 2 : ℤ[X])) : PowerSeries ℤ) * f = 1 :=
+    PowerSeries.mul_invOfUnit _ 1 (by simp)
+  have heq : f = 1 + PowerSeries.C a * PowerSeries.X * f - PowerSeries.C q * PowerSeries.X ^ 2 * f := by
+    have : (((1 - C a * X + C q * X ^ 2 : ℤ[X])) : PowerSeries ℤ) =
+        1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C q * PowerSeries.X ^ 2 := by
+      simp only [Polynomial.coe_sub, Polynomial.coe_add, Polynomial.coe_mul, Polynomial.coe_pow,
+        Polynomial.coe_one, Polynomial.coe_C, Polynomial.coe_X]
+    rw [this] at hmul
+    linear_combination hmul
+  have h1 : ∀ n, PowerSeries.coeff (n + 1) (PowerSeries.C a * PowerSeries.X * f) =
+      a * PowerSeries.coeff n f := fun n => by
+    rw [mul_comm (PowerSeries.C a), mul_assoc, PowerSeries.coeff_succ_X_mul,
+      PowerSeries.coeff_C_mul]
+  have h2 : ∀ n, PowerSeries.coeff (n + 2) (PowerSeries.C q * PowerSeries.X ^ 2 * f) =
+      q * PowerSeries.coeff n f := fun n => by
+    rw [mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul']
+    simp
+  have h2' : ∀ n, n < 2 → PowerSeries.coeff n (PowerSeries.C q * PowerSeries.X ^ 2 * f) = 0 :=
+    fun n hn => by
+      rw [mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul']
+      simp [not_le.2 hn]
+  have hf0 : PowerSeries.coeff 0 f = 1 := by
+    simpa using congrArg (PowerSeries.coeff 0) heq
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    match k with
+    | 0 => simpa [heckeSeq] using hf0
+    | 1 =>
+      have := congrArg (PowerSeries.coeff 1) heq
+      rw [map_sub, map_add, h1 0, h2' 1 (by norm_num), hf0] at this
+      simpa [heckeSeq, PowerSeries.coeff_one] using this
+    | k + 2 =>
+      have := congrArg (PowerSeries.coeff (k + 2)) heq
+      rw [map_sub, map_add, h1 (k + 1), h2 k] at this
+      simp only [heckeSeq]
+      rw [← ih (k + 1) (by omega), ← ih k (by omega)]
+      simpa [PowerSeries.coeff_one] using this
+
 /-! ### Point counts -/
 
 /-- The trace of Frobenius of `y² = x³ - c x` over `𝔽_ℓ`: `ℓ` minus the number of affine
@@ -221,6 +265,182 @@ theorem LFunction_isMultiplicative (W : WeierstrassCurve ℚ) : W.LFunction.IsMu
 
 end Local
 
+
+section PointCount
+
+open WeierstrassCurve
+
+theorem equation_variableChange {F : Type*} [Field F] (W : WeierstrassCurve F) (C : VariableChange F)
+    (x y : F) :
+    (C • W).toAffine.Equation x y ↔
+      W.toAffine.Equation (C.u ^ 2 * x + C.r) (C.u ^ 3 * y + C.u ^ 2 * C.s * x + C.t) := by
+  have hu : (C.u : F) ≠ 0 := C.u.ne_zero
+  rw [Affine.equation_iff, Affine.equation_iff]
+  simp only [variableChange_a₁, variableChange_a₂, variableChange_a₃, variableChange_a₄,
+    variableChange_a₆, Units.val_inv_eq_inv_val]
+  rw [← sub_eq_zero (a := _ + _ * _ * _ + _ * y), ← sub_eq_zero (b := _ + _ * _ ^ 2 + _ * _ + _)]
+  have key2 : ((↑C.u ^ 3 * y + ↑C.u ^ 2 * C.s * x + C.t) ^ 2 +
+            W.a₁ * (↑C.u ^ 2 * x + C.r) * (↑C.u ^ 3 * y + ↑C.u ^ 2 * C.s * x + C.t) +
+          W.a₃ * (↑C.u ^ 3 * y + ↑C.u ^ 2 * C.s * x + C.t) -
+        ((↑C.u ^ 2 * x + C.r) ^ 3 + W.a₂ * (↑C.u ^ 2 * x + C.r) ^ 2 + W.a₄ * (↑C.u ^ 2 * x + C.r) +
+          W.a₆)) = (C.u : F) ^ 6 * (y ^ 2 + (↑C.u)⁻¹ * (W.a₁ + 2 * C.s) * x * y + (↑C.u)⁻¹ ^ 3 * (W.a₃ + C.r * W.a₁ + 2 * C.t) * y -
+        (x ^ 3 + (↑C.u)⁻¹ ^ 2 * (W.a₂ - C.s * W.a₁ + 3 * C.r - C.s ^ 2) * x ^ 2 +
+            (↑C.u)⁻¹ ^ 4 *
+                (W.a₄ - C.s * W.a₃ + 2 * C.r * W.a₂ - (C.t + C.r * C.s) * W.a₁ + 3 * C.r ^ 2 - 2 * C.s * C.t) *
+              x +
+          (↑C.u)⁻¹ ^ 6 * (W.a₆ + C.r * W.a₄ + C.r ^ 2 * W.a₂ + C.r ^ 3 - C.t * W.a₃ - C.t ^ 2 - C.r * C.t * W.a₁))) := by
+    field_simp
+    ring
+  rw [show W.toAffine.a₁ = W.a₁ from rfl, show W.toAffine.a₂ = W.a₂ from rfl,
+    show W.toAffine.a₃ = W.a₃ from rfl, show W.toAffine.a₄ = W.a₄ from rfl,
+    show W.toAffine.a₆ = W.a₆ from rfl, key2]
+  simp [hu]
+
+/-- Points of an elliptic curve over a field: `O` and the solutions of the equation. -/
+noncomputable def pointEquivOption {F : Type*} [Field F] (W : WeierstrassCurve F) [W.IsElliptic] :
+    W.toAffine.Point ≃ Option {xy : F × F // W.toAffine.Equation xy.1 xy.2} :=
+  (Equiv.subtypeUnivEquiv (fun _ => trivial)).symm.trans
+    ((Affine.pointEquivSubtype (W' := W.toAffine) (p := fun _ => True) trivial).trans
+      (Equiv.optionCongr (Equiv.subtypeEquivRight (fun xy => by simp))))
+
+theorem card_point_variableChange {F : Type*} [Field F] (W : WeierstrassCurve F) [W.IsElliptic]
+    (C : VariableChange F) :
+    Nat.card (C • W).toAffine.Point = Nat.card W.toAffine.Point := by
+  have hu : (C.u : F) ≠ 0 := C.u.ne_zero
+  let e : {xy : F × F // (C • W).toAffine.Equation xy.1 xy.2} ≃
+      {xy : F × F // W.toAffine.Equation xy.1 xy.2} :=
+    { toFun := fun xy => ⟨(C.u ^ 2 * xy.1.1 + C.r,
+          C.u ^ 3 * xy.1.2 + C.u ^ 2 * C.s * xy.1.1 + C.t), (equation_variableChange W C _ _).1 xy.2⟩
+      invFun := fun XY => ⟨((C.u : F)⁻¹ ^ 2 * (XY.1.1 - C.r),
+          (C.u : F)⁻¹ ^ 3 * (XY.1.2 - C.u ^ 2 * C.s * ((C.u : F)⁻¹ ^ 2 * (XY.1.1 - C.r)) - C.t)), by
+            rw [equation_variableChange]
+            convert XY.2 using 2 <;> field_simp <;> ring⟩
+      left_inv := fun xy => by
+        apply Subtype.ext
+        ext
+        · simp
+        · simp; field_simp; ring
+      right_inv := fun XY => by
+        apply Subtype.ext
+        ext
+        · simp
+        · simp; field_simp; ring }
+  exact Nat.card_congr ((pointEquivOption (C • W)).trans
+    ((Equiv.optionCongr e).trans (pointEquivOption W).symm))
+
+end PointCount
+
+section MinimalModel
+
+open IsDedekindDomain WithZero Multiplicative WeierstrassCurve
+
+section
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- An element of `K` of valuation `≤ 1` comes from `R`. -/
+theorem exists_of_valuation_le_one (x : K)
+    (h : (IsDiscreteValuationRing.maximalIdeal R).valuation K x ≤ 1) :
+    ∃ r : R, algebraMap R K r = x := by
+  have := HeightOneSpectrum.mem_integers_of_valuation_le_one (R := R) K x (fun w => by
+    have hw : w = IsDiscreteValuationRing.maximalIdeal R := by
+      ext1
+      exact IsLocalRing.eq_maximalIdeal (w.isPrime.isMaximal w.ne_bot)
+    rwa [hw])
+  simpa using this
+end
+
+section
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- The minimal model of a curve with an integral model with unit discriminant has valuation-one
+discriminant. -/
+theorem valuation_minimal_Δ (W₀ : WeierstrassCurve R) (hΔ : IsUnit W₀.Δ) :
+    (IsDiscreteValuationRing.maximalIdeal R).valuation K ((W₀.baseChange K).minimal R).Δ = 1 := by
+  classical
+  set v := (IsDiscreteValuationRing.maximalIdeal R).valuation K with hv
+  set W := W₀.baseChange K with hW
+  have : IsIntegral R W := ⟨⟨W₀, rfl⟩⟩
+  have hWΔ : algebraMap R K W₀.Δ = W.Δ := by simp [hW, baseChange, map_Δ]
+  have hvΔ : v W.Δ = 1 := by
+    rw [← hWΔ, hv, HeightOneSpectrum.valuation_of_algebraMap,
+      HeightOneSpectrum.intValuation_eq_one_iff]
+    exact IsLocalRing.notMem_maximalIdeal.2 hΔ
+  set M := W.minimal R with hM
+  obtain ⟨C, hC⟩ : ∃ C : VariableChange K, M = C • W := ⟨_, rfl⟩
+  have hMin : IsMinimal R M := inferInstance
+  have hj : IsIntegral R (C⁻¹ • M) := by rw [hC, inv_smul_smul]; infer_instance
+  have hle : v M.Δ ≤ 1 := by
+    obtain ⟨r, hr⟩ := Δ_integral_of_isIntegral R M
+    rw [← hr, hv, HeightOneSpectrum.valuation_of_algebraMap]
+    exact HeightOneSpectrum.intValuation_le_one _ _
+  have hjΔ : valuation_Δ_aux R (C⁻¹ • M) = ⟨1, le_rfl⟩ := by
+    have : C⁻¹ • M = W := by rw [hC, inv_smul_smul]
+    rw [Subtype.ext_iff, this, valuation_Δ_aux_eq_of_isIntegral, ← hv, hvΔ]
+  have h1 : valuation_Δ_aux R ((1 : VariableChange K) • M) ≤ valuation_Δ_aux R (C⁻¹ • M) := by
+    rw [hjΔ]
+    exact (valuation_Δ_aux R _).2
+  have h2 := hMin.val_Δ_maximal.2 hj h1
+  simp only at h2
+  rw [hjΔ, one_smul] at h2
+  have h3 : (1 : WithZero (Multiplicative ℤ)) ≤ (valuation_Δ_aux R M : WithZero (Multiplicative ℤ)) :=
+    Subtype.coe_le_coe.2 h2
+  rw [valuation_Δ_aux_eq_of_isIntegral, ← hv] at h3
+  exact le_antisymm hle h3
+
+theorem card_reduction_minimal (W₀ : WeierstrassCurve R) (hΔ : IsUnit W₀.Δ) :
+    Nat.card (((W₀.baseChange K).minimal R).reduction R).toAffine.Point =
+      Nat.card (W₀.map (IsLocalRing.residue R)).toAffine.Point := by
+  classical
+  set v := (IsDiscreteValuationRing.maximalIdeal R).valuation K with hv
+  set W := W₀.baseChange K with hW
+  have : IsIntegral R W := ⟨⟨W₀, rfl⟩⟩
+  have hWΔ : algebraMap R K W₀.Δ = W.Δ := by simp [hW, baseChange, map_Δ]
+  have hvΔ : v W.Δ = 1 := by
+    rw [← hWΔ, hv, HeightOneSpectrum.valuation_of_algebraMap,
+      HeightOneSpectrum.intValuation_eq_one_iff]
+    exact IsLocalRing.notMem_maximalIdeal.2 hΔ
+  have hMΔ : v (W.minimal R).Δ = 1 := valuation_minimal_Δ W₀ hΔ
+  set M := W.minimal R with hM
+  obtain ⟨C, hC⟩ : ∃ C : VariableChange K, M = C • W := ⟨_, rfl⟩
+  -- `C.u` has valuation one
+  have hu1 : v (C.u⁻¹ : Kˣ) = 1 := by
+    have h12 : v M.Δ = v (C.u⁻¹ : Kˣ) ^ 12 := by
+      rw [hC, variableChange_Δ, map_mul, map_pow, hvΔ, mul_one]
+    rw [hMΔ] at h12
+    obtain ⟨m, hm⟩ : ∃ m : ℤ, v ((C.u⁻¹ : Kˣ) : K) = exp m := ⟨_, (exp_log (by simp)).symm⟩
+    rw [hm, ← exp_nsmul, ← exp_zero, exp_inj] at h12
+    rw [hm, ← exp_zero, exp_inj]
+    simp at h12; omega
+  have hu1' : v (C.u : K) = 1 := by
+    have : (C.u : K) = ((C.u⁻¹ : Kˣ) : K)⁻¹ := by simp
+    rw [this, map_inv₀, hu1, inv_one]
+  obtain ⟨a, ha⟩ := exists_of_valuation_le_one (R := R) (K := K) (C.u : K) hu1'.le
+  obtain ⟨b, hb⟩ := exists_of_valuation_le_one (R := R) (K := K) ((C.u⁻¹ : Kˣ) : K) hu1.le
+  have hab : a * b = 1 := by
+    apply (IsFractionRing.injective R K)
+    simp [ha, hb]
+  let u : Rˣ := ⟨a, b, hab, by rw [mul_comm]; exact hab⟩
+  have hu : algebraMap R K u = C.u := ha
+  have : IsIntegral R M := inferInstance
+  obtain ⟨CR, hCR⟩ := variableChange_integral_of_u_integral hC.symm hu
+  have hint : integralModel R M = CR • W₀ := by
+    apply WeierstrassCurve.map_injective (IsFractionRing.injective R K)
+    show (integralModel R M).map (algebraMap R K) = (CR • W₀).map (algebraMap R K)
+    have h1 : (integralModel R M).map (algebraMap R K) = M := baseChange_integralModel_eq R M
+    rw [h1, ← map_variableChange]
+    change _ = (CR.baseChange K) • (W₀.baseChange K)
+    rw [hCR, hC]
+  have hred : M.reduction R = (CR.map (IsLocalRing.residue R)) • (W₀.map (IsLocalRing.residue R)) := by
+    rw [reduction, hint, ← map_variableChange]
+  have : (W₀.map (IsLocalRing.residue R)).IsElliptic := by
+    rw [isElliptic_iff, map_Δ]; exact hΔ.map _
+  rw [hred]
+  exact card_point_variableChange (W₀.map (IsLocalRing.residue R)) (CR.map (IsLocalRing.residue R))
+end
+
+end MinimalModel
 
 section Bad
 
