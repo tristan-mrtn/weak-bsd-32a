@@ -69,3 +69,12 @@ positivity route unnecessary. `lake` warns when a file imports `Mathlib` without
 `isIntegral_A_sq_div_two`).
 **Next.** Rewrite the central-value statements per `docs/twist-central-value.md` §5bis, then attack
 identity (K).
+
+## 2026-12-10 (orchestration, step 1)
+
+* **Environment.** The session's network now allows the Lean release and Mathlib cache hosts; `lake build`
+  shows only the 3 known `sorry`, `check_axioms.sh` OK.
+* **Numerical check of `v₂(A)`** (`scripts/check_A_2adic.py`, added to CI). For every prime `p ≡ 3 (mod 8)`,
+  `p ≤ 200`, `A` computed from division values is `i(p(p+1)/4 − S_p√p)` and `v(A) = 1/2`. All pass.
+  The value quoted for `p = 3` in the note was `i(3 + √3)`; it is `i(3 − √3)` (fixed).
+**Next.** Paper proof of the 2-adic estimate (§5.3), separating checked and unchecked steps.
