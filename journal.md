@@ -171,3 +171,5 @@ identity (K).
 * **K2, K3 proved** (`CotSeries.lean`): quasi-period by telescoping partial sums; `R` periodic, odd,
   even in `y`; Fourier expansion `hasSum_R` (`HasSum.prod_fiberwise`, `HasSum.nat_add_neg`).
   **State.** 17 `sorry`. **Next.** K4, K9.
+* **K4, K9 proved**: `CotSeries.lean` is sorry-free (simple poles via `dslope`; distribution relation via
+  `sum_sin_roots`, `divModEquiv : Fin p × ℤ ≃ ℤ`). **State.** 15 `sorry`. **Next.** K5–K8 (`DivisionValueSum`).

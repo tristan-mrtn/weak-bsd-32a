@@ -675,13 +675,236 @@ theorem meromorphicOrderAt_div_sub_nonneg {g φ : ℂ → ℂ} {z₀ : ℂ} (hg 
     (hφ : AnalyticAt ℂ φ z₀) (h0 : φ z₀ = 0) (h1 : deriv φ z₀ ≠ 0) :
     0 ≤ meromorphicOrderAt
       (fun z => g z / φ z - g z₀ / deriv φ z₀ / (z - z₀)) z₀ := by
-  sorry
+  have hψ : AnalyticAt ℂ (dslope φ z₀) z₀ := hφ.dslope z₀
+  have hψ0 : dslope φ z₀ z₀ = deriv φ z₀ := dslope_same _ _
+  set ψ := dslope φ z₀ with hψdef
+  have hφψ : ∀ z, φ z = (z - z₀) * ψ z := by
+    intro z
+    have := sub_smul_dslope φ z₀ z
+    rw [h0] at this
+    simp only [smul_eq_mul, sub_zero] at this
+    exact this.symm
+  set N : ℂ → ℂ := fun z => g z * ψ z₀ - g z₀ * ψ z with hN
+  have hNa : AnalyticAt ℂ N z₀ := (hg.mul analyticAt_const).sub (analyticAt_const.mul hψ)
+  have hN0 : N z₀ = 0 := by simp [hN]
+  have hNd : AnalyticAt ℂ (dslope N z₀) z₀ := hNa.dslope z₀
+  have hNz : ∀ z, N z = (z - z₀) * dslope N z₀ z := by
+    intro z
+    have := sub_smul_dslope N z₀ z
+    rw [hN0] at this
+    simp only [smul_eq_mul, sub_zero] at this
+    exact this.symm
+  have hA : AnalyticAt ℂ (fun z => dslope N z₀ z / (ψ z * ψ z₀)) z₀ := by
+    refine hNd.div (hψ.mul analyticAt_const) ?_
+    rw [hψ0]; simp [h1]
+  have hψne : ∀ᶠ z in nhdsWithin z₀ {z₀}ᶜ, ψ z ≠ 0 := by
+    have : ∀ᶠ z in nhds z₀, ψ z ≠ 0 := hψ.continuousAt.eventually_ne (by rw [hψ0]; exact h1)
+    exact this.filter_mono nhdsWithin_le_nhds
+  have hev : (fun z => g z / φ z - g z₀ / deriv φ z₀ / (z - z₀)) =ᶠ[nhdsWithin z₀ {z₀}ᶜ]
+      fun z => dslope N z₀ z / (ψ z * ψ z₀) := by
+    filter_upwards [hψne, self_mem_nhdsWithin] with z hz hz0
+    have hz0' : z - z₀ ≠ 0 := sub_ne_zero.2 hz0
+    have hψ0' : ψ z₀ ≠ 0 := by rw [hψ0]; exact h1
+    have hd : g z * ψ z₀ - g z₀ * ψ z = (z - z₀) * dslope N z₀ z := hNz z
+    rw [hφψ z, ← hψ0]
+    field_simp
+    have : dslope N z₀ z * (z - z₀) = g z * ψ z₀ - g z₀ * ψ z := by rw [hd]; ring
+    linear_combination -this
+  rw [meromorphicOrderAt_congr hev]
+  exact hA.meromorphicOrderAt_nonneg
+
+lemma sum_sin_roots {p : ℕ} (hp : 0 < p) (n : ℕ) (x : ℝ) :
+    ∑ a ∈ Finset.range p, Real.sin (2 * π * n * (x + a / p)) =
+      if p ∣ n then p * Real.sin (2 * π * n * x) else 0 := by
+  have hp0 : (p : ℂ) ≠ 0 := by exact_mod_cast hp.ne'
+  set r : ℂ := Complex.exp (2 * π * I * n / p) with hr
+  have hterm : ∀ a ∈ Finset.range p, Real.sin (2 * π * n * (x + a / p)) =
+      (Complex.exp (2 * π * n * x * I) * r ^ a).im := by
+    intro a _
+    rw [hr, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    have : (2 * π * n * x * I + a * (2 * π * I * n / p) : ℂ) =
+        ((2 * π * n * (x + a / p) : ℝ) : ℂ) * I := by
+      push_cast; field_simp
+    rw [this, Complex.exp_ofReal_mul_I_im]
+  rw [Finset.sum_congr rfl hterm, ← Complex.im_sum, ← Finset.mul_sum]
+  split_ifs with hd
+  · obtain ⟨c, rfl⟩ := hd
+    have : r = 1 := by
+      rw [hr, Complex.exp_eq_one_iff]
+      exact ⟨c, by push_cast; field_simp⟩
+    simp only [this, one_pow]
+    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one,
+      show (2 * (π : ℂ) * ((p * c : ℕ) : ℂ) * x) * I = ((2 * π * ((p * c : ℕ) : ℝ) * x : ℝ) : ℂ) * I by
+        push_cast; ring,
+      ← Complex.ofReal_natCast, Complex.im_mul_ofReal, Complex.exp_ofReal_mul_I_im]
+    ring
+  · have hr1 : r ≠ 1 := by
+      intro h
+      rw [hr, Complex.exp_eq_one_iff] at h
+      obtain ⟨c, hc⟩ := h
+      apply hd
+      have h2 : (n : ℂ) = p * c := by
+        have hc' := (div_eq_iff hp0).1 hc
+        have hpi : (2 * π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+        apply mul_left_cancel₀ hpi
+        linear_combination hc'
+      have h3 : (n : ℤ) = p * c := by exact_mod_cast h2
+      exact Int.natCast_dvd_natCast.1 ⟨c, h3⟩
+    have hrp : r ^ p = 1 := by
+      rw [hr, ← Complex.exp_nat_mul]
+      rw [Complex.exp_eq_one_iff]
+      exact ⟨n, by push_cast; field_simp⟩
+    rw [geom_sum_eq hr1, hrp]
+    simp
+
+lemma hasSum_fin_prod {β : Type*} {p : ℕ} (G : Fin p → β → ℝ) (v : Fin p → ℝ)
+    (h : ∀ b, HasSum (G b) (v b)) :
+    HasSum (fun c : Fin p × β => G c.1 c.2) (∑ b, v b) := by
+  have hb : ∀ b : Fin p, HasSum (fun c : Fin p × β => if c.1 = b then G c.1 c.2 else 0) (v b) := by
+    intro b
+    have hinj : Function.Injective (fun q : β => (b, q)) := fun _ _ h => (Prod.mk.inj h).2
+    rw [← hinj.hasSum_iff]
+    · simpa [Function.comp_def] using h b
+    · intro c hc
+      have : c.1 ≠ b := fun e => hc ⟨c.2, Prod.ext e.symm rfl⟩
+      simp [this]
+  have := hasSum_sum (s := Finset.univ) (fun b _ => hb b)
+  convert this using 1
+  funext c
+  simp
+
+/-- Decomposition `ℤ ≃ Fin p × ℤ`, `(b, m) ↦ b + p m`. -/
+def divModEquiv {p : ℕ} (hp : 0 < p) : Fin p × ℤ ≃ ℤ where
+  toFun c := (c.1 : ℤ) + p * c.2
+  invFun j := (⟨(j % p).toNat, by
+    have h1 := Int.emod_nonneg j (by exact_mod_cast hp.ne' : (p : ℤ) ≠ 0)
+    have h2 := Int.emod_lt_of_pos j (by exact_mod_cast hp : (0 : ℤ) < p)
+    omega⟩, j / p)
+  left_inv c := by
+    obtain ⟨b, m⟩ := c
+    have hb := b.2
+    have hb0 : (0 : ℤ) ≤ b := by positivity
+    have hbp : (b : ℤ) < p := by exact_mod_cast hb
+    have h1 : ((b : ℤ) + p * m) % p = b := by
+      rw [Int.add_mul_emod_self_left]; exact Int.emod_eq_of_lt hb0 hbp
+    have h2 : ((b : ℤ) + p * m) / p = m := by
+      rw [Int.add_mul_ediv_left _ _ (by exact_mod_cast hp.ne')]
+      rw [Int.ediv_eq_zero_of_lt hb0 hbp]; simp
+    simp only [h1, h2]
+    ext <;> simp
+  right_inv j := by
+    have h1 := Int.mul_ediv_add_emod j p
+    have h0 := Int.emod_nonneg j (by exact_mod_cast hp.ne' : (p : ℤ) ≠ 0)
+    simp only [Int.toNat_of_nonneg h0]
+    linarith
+
+lemma divModEquiv_apply {p : ℕ} (hp : 0 < p) (c : Fin p × ℤ) :
+    divModEquiv hp c = (c.1 : ℤ) + p * c.2 := by simp [divModEquiv]
 
 /-- Roadmap K9: distribution relation. For `p > 0` and `p y ∉ ℤ`,
 `∑_{a,b<p} R(x + a/p, y + b/p) = p · R(px, py)`. -/
 theorem sum_R_distribution {p : ℕ} (hp : 0 < p) (x y : ℝ) (hy : ∀ m : ℤ, (p : ℝ) * y ≠ m) :
     ∑ a ∈ Finset.range p, ∑ b ∈ Finset.range p, R (x + a / p) (y + b / p) =
       p * R (p * x) (p * y) := by
-  sorry
+  have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast hp.ne'
+  have hpos : (0 : ℝ) < p := by exact_mod_cast hp
+  have hyb : ∀ b : ℕ, ∀ m : ℤ, y + (b : ℝ) / p ≠ m := by
+    intro b m h
+    apply hy (m * p - b)
+    push_cast
+    field_simp at h
+    linarith
+  -- fibre sums for each `b`
+  have h1 : ∀ b : Fin p, HasSum (fun q : ℤ × ℕ => ∑ a ∈ Finset.range p,
+      2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * (x + a / p)) *
+        Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |(y + (b : ℝ) / p) + q.1|)))
+      (∑ a ∈ Finset.range p, R (x + a / p) (y + (b : ℝ) / p)) := fun b =>
+    hasSum_sum fun a _ => hasSum_R (hyb b)
+  have h2 := hasSum_fin_prod _ _ h1
+  have h3 : ∑ b : Fin p, ∑ a ∈ Finset.range p, R (x + a / p) (y + (b : ℝ) / p) =
+      ∑ a ∈ Finset.range p, ∑ b ∈ Finset.range p, R (x + a / p) (y + b / p) := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    exact Fin.sum_univ_eq_sum_range (fun b => R (x + a / p) (y + b / p)) p
+  rw [h3] at h2
+  set K : ℤ × ℕ → ℝ := fun q => ∑ a ∈ Finset.range p,
+      2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * (x + a / p)) *
+        Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |y + (q.1 : ℝ) / p|)) with hK
+  let E : Fin p × (ℤ × ℕ) ≃ ℤ × ℕ :=
+    (Equiv.prodAssoc _ _ _).symm.trans (Equiv.prodCongr (divModEquiv hp) (Equiv.refl ℕ))
+  have h4 : HasSum K (∑ a ∈ Finset.range p, ∑ b ∈ Finset.range p, R (x + a / p) (y + b / p)) := by
+    rw [← E.hasSum_iff]
+    convert h2 using 1
+    funext c
+    obtain ⟨b, m, k⟩ := c
+    simp only [Function.comp, E, hK, Equiv.trans_apply, Equiv.prodAssoc, Equiv.symm_mk,
+      Equiv.coe_fn_mk, Equiv.prodCongr_apply, Prod.map, Equiv.refl_apply, divModEquiv_apply]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    congr 4
+    push_cast
+    field_simp
+    ring_nf
+  -- evaluate the sine sums
+  have hKeq : ∀ q : ℤ × ℕ, K q = if p ∣ (q.2 + 1) then
+      p * (2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * x) *
+        Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |y + (q.1 : ℝ) / p|))) else 0 := by
+    intro q
+    have := sum_sin_roots hp (q.2 + 1) x
+    push_cast at this
+    simp only [hK]
+    rw [← Finset.sum_mul, ← Finset.mul_sum, this]
+    split_ifs <;> ring
+  let g : ℤ × ℕ → ℤ × ℕ := fun q => (q.1, p * q.2 + (p - 1))
+  have hg : Function.Injective g := by
+    intro q q' h
+    simp only [g, Prod.mk.injEq] at h
+    obtain ⟨h1, h2⟩ := h
+    have : q.2 = q'.2 := by
+      have := Nat.eq_of_mul_eq_mul_left hp (by omega : p * q.2 = p * q'.2)
+      exact this
+    exact Prod.ext h1 this
+  have hz : ∀ q ∉ Set.range g, K q = 0 := by
+    intro q hq
+    rw [hKeq]
+    refine ite_eq_right_iff.2 fun h => absurd h ?_
+    rintro ⟨c, hc⟩
+    apply hq
+    rcases c with _ | c
+    · omega
+    · refine ⟨(q.1, c), ?_⟩
+      simp only [g]
+      have : p * (c + 1) = p * c + p := by ring
+      ext
+      · rfl
+      · simp only; omega
+  have h5 : HasSum (K ∘ g) (∑ a ∈ Finset.range p, ∑ b ∈ Finset.range p,
+      R (x + a / p) (y + b / p)) := by
+    rwa [hg.hasSum_iff hz]
+  have h6 : HasSum (fun q : ℤ × ℕ => (p : ℝ) * (2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * (p * x)) *
+        Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |p * y + (q.1 : ℝ)|)))) (p * R (p * x) (p * y)) :=
+    (hasSum_R (x := (p : ℝ) * x) hy).mul_left (p : ℝ)
+  have h7 : (K ∘ g) = fun q : ℤ × ℕ => (p : ℝ) * (2 * π * Real.sin (2 * π * ((q.2 : ℝ) + 1) * (p * x)) *
+        Real.exp (-(2 * π * ((q.2 : ℝ) + 1) * |p * y + (q.1 : ℝ)|))) := by
+    funext q
+    simp only [Function.comp, hKeq, g]
+    have hk : ((p * q.2 + (p - 1) : ℕ) : ℝ) + 1 = p * ((q.2 : ℝ) + 1) := by
+      have : p * q.2 + (p - 1) + 1 = p * (q.2 + 1) := by rw [Nat.mul_succ]; omega
+      have h' : ((p * q.2 + (p - 1) + 1 : ℕ) : ℝ) = ((p * (q.2 + 1) : ℕ) : ℝ) := by rw [this]
+      push_cast at h' ⊢
+      linarith
+    have hdv : p ∣ (p * q.2 + (p - 1)) + 1 := ⟨q.2 + 1, by rw [Nat.mul_succ]; omega⟩
+    simp only [hdv, ↓reduceIte]
+    rw [hk]
+    have habs : |y + (q.1 : ℝ) / p| = |(p : ℝ) * y + q.1| / p := by
+      rw [show y + (q.1 : ℝ) / p = ((p : ℝ) * y + q.1) / p by field_simp, abs_div,
+        abs_of_pos hpos]
+    have e1 : 2 * π * ((p : ℝ) * ((q.2 : ℝ) + 1)) * x = 2 * π * ((q.2 : ℝ) + 1) * (p * x) := by
+      ring
+    have e2 : 2 * π * ((p : ℝ) * ((q.2 : ℝ) + 1)) * |y + (q.1 : ℝ) / p| =
+        2 * π * ((q.2 : ℝ) + 1) * |(p : ℝ) * y + q.1| := by
+      rw [habs]; field_simp
+    rw [e1, e2]
+  rw [h7] at h5
+  exact h5.unique h6
 
 end WeakBSD32a.TwistCentralValue
