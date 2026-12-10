@@ -173,3 +173,7 @@ identity (K).
   **State.** 17 `sorry`. **Next.** K4, K9.
 * **K4, K9 proved**: `CotSeries.lean` is sorry-free (simple poles via `dslope`; distribution relation via
   `sum_sin_roots`, `divModEquiv : Fin p × ℤ ≃ ℤ`). **State.** 15 `sorry`. **Next.** K5–K8 (`DivisionValueSum`).
+* **K5, K8 proved** (`DivisionValueSum.lean`): `℘'(z₁)² = −8i`; the sign by contradiction (with the wrong
+  sign `h(s) = −i℘((1−i)ϖs)` exceeds `1` after `1/4`, IVT gives a second preimage of `i`, then
+  `derivWeierstrassP_eq_zero_of_eq`). `conj A = −A` via `(a,b) ↦ (−b,−a)` (`neg_swap_mem_squares` added
+  to `DivisionValues.lean`). **State.** 13 `sorry`. **Next.** K6, K7.

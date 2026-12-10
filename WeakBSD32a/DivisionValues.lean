@@ -81,6 +81,11 @@ theorem rot_mem_squares {p : ℕ} [NeZero p] {β : ZMod p × ZMod p} (h : β ∈
   simp only [squares, Finset.mem_filter, Finset.mem_univ, true_and, rot] at h ⊢
   rw [neg_sq, add_comm]; exact h
 
+theorem neg_swap_mem_squares {p : ℕ} [NeZero p] {β : ZMod p × ZMod p} (h : β ∈ squares p) :
+    ((-β.2, -β.1) : ZMod p × ZMod p) ∈ squares p := by
+  simp only [squares, Finset.mem_filter, Finset.mem_univ, true_and] at h ⊢
+  rw [neg_sq, neg_sq, add_comm]; exact h
+
 theorem zero_notMem_squares (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
     ((0, 0) : ZMod p × ZMod p) ∉ squares p := by
   simp only [squares, Finset.mem_filter, Finset.mem_univ, true_and]
