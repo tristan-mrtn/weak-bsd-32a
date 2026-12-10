@@ -128,4 +128,9 @@ identity (K).
   (Q) `(℘(u+v)−T)(℘(u−v)−T)(℘u−℘v)² = Q(℘u,℘v,T)` by Liouville, then
   `W_{N+1}W_{N−1} = W_N²(℘z − ℘(Nz))` for `W = normEDS(℘', Ψ₃(℘), preΨ₄(℘))`; at `z₀ = βϖ/p`,
   `℘((p−1)z₀) = ℘(z₀)` gives `W_p = preΨ'_p(℘ z₀) = 0`. (Q) checked numerically, the induction by sympy.
-**Next.** T4a (Liouville for elliptic functions), then the other T4 lemmas in order.
+* **T4f–T4i proved** (`DivisionRoot.lean`): corollaries of (Q) (S-form, duplication, `℘' ≠ 0` off the
+  half periods), `normEDS` ↔ `preΨ'`, the multiplication formula `C(N)`, and the assembly: `isRoot_preΨ'_x`
+  is proved from identity (Q), stated as `weierstrassP_Q` (`WeierstrassQ.lean`, `sorry`; checked
+  numerically to `10⁻⁴⁰`).
+**State.** 2 `sorry`: `A_eq`, `weierstrassP_Q`. The 2-adic side depends only on (Q).
+**Next.** (Q) by Liouville: T4a–T4e.

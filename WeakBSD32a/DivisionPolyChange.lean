@@ -204,6 +204,20 @@ theorem comp_preΨ₄ {t : ℂ} (ht : t ^ 2 * (1 - 2 * I) = 1) :
       C ((-2 * I * t) ^ 6) * Wc.preΨ₄ :=
   comp_preΨ₄_aux I t (rel_t ht).1 (rel_t ht).2
 
+/-- Values of the division polynomials of `y² = x³ - x`. -/
+theorem eval_Ψ₂Sq_W₁ (x : ℂ) : ((W₁.map (Int.castRingHom ℂ)).Ψ₂Sq).eval x = 4 * x ^ 3 - 4 * x := by
+  simp [Ψ₂Sq, W₁, b₂, b₄, b₆]
+  ring
+
+theorem eval_Ψ₃_W₁ (x : ℂ) : ((W₁.map (Int.castRingHom ℂ)).Ψ₃).eval x = 3 * x ^ 4 - 6 * x ^ 2 - 1 := by
+  simp [Ψ₃, W₁, b₂, b₄, b₆, b₈]
+  ring
+
+theorem eval_preΨ₄_W₁ (x : ℂ) :
+    ((W₁.map (Int.castRingHom ℂ)).preΨ₄).eval x = 2 * x ^ 6 - 10 * x ^ 4 - 10 * x ^ 2 + 2 := by
+  simp [preΨ₄, W₁, b₂, b₄, b₆, b₈]
+  ring
+
 /-! ### Integrality -/
 
 /-- The model `Wc` is the image of a curve over the Gaussian integers. -/

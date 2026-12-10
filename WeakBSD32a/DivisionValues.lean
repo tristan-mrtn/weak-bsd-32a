@@ -36,6 +36,11 @@ noncomputable def A (p : ℕ) [NeZero p] : ℂ :=
 noncomputable def x (p : ℕ) [NeZero p] (β : ZMod p × ZMod p) : ℂ :=
   ℘[squareLattice] ((β.1.val + β.2.val * I) * varpi / p)
 
+theorem x_eq (p : ℕ) [NeZero p] (β : ZMod p × ZMod p) :
+    x p β = ℘[squareLattice] ((β.1.val + β.2.val * I) * varpi / p) := by
+  unfold x
+  rfl
+
 theorem A_eq_sum (p : ℕ) [NeZero p] : A p = ∑ β ∈ squares p, 1 / (x p β - I) := by
   unfold A x
   rfl

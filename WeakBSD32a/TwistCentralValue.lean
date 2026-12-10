@@ -8,6 +8,7 @@ import WeakBSD32a.SquareLattice
 import WeakBSD32a.DivisionValues
 import WeakBSD32a.TwoIntegral
 import WeakBSD32a.DivisionPolyChange
+import WeakBSD32a.DivisionRoot
 import WeakBSD32a.TwistContinuation
 
 /-!
@@ -73,8 +74,8 @@ theorem A_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ} (hL : I
 /-- Roadmap T4: `x_β` is the `x`-coordinate of a point of order `p` of `y² = x³ - x`, so a root of
 the `p`-division polynomial. Needs the addition formula for `℘`. -/
 theorem isRoot_preΨ'_x (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {β : ZMod p × ZMod p}
-    (hβ : β ∈ squares p) : ((W₁.map (Int.castRingHom ℂ)).preΨ' p).eval (x p β) = 0 := by
-  sorry
+    (hβ : β ∈ squares p) : ((W₁.map (Int.castRingHom ℂ)).preΨ' p).eval (x p β) = 0 :=
+  isRoot_preΨ'_x_aux p hp hβ
 
 /-- Roadmap T4 + T5 (§5ter): with `r = 1/s`, `v(x_β − r) ≥ 1` at every prime above `2`. Needs `x_β`
 to be a root of the `p`-division polynomial and the change of variable `x = μX + r`. -/

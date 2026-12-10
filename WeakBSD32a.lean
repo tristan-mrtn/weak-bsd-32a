@@ -10,3 +10,5 @@ import WeakBSD32a.Descent
 import WeakBSD32a.TwoIntegral
 import WeakBSD32a.DivisionValues
 import WeakBSD32a.DivisionPolyChange
+import WeakBSD32a.WeierstrassQ
+import WeakBSD32a.DivisionRoot
