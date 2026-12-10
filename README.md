@@ -21,7 +21,7 @@ and there are infinitely many such primes. The frozen main statement is written 
 | continuation of `L(E_p, s)` | proved | `TwistContinuation.lean` | `docs/continuation.md` |
 | Hecke relations, Gauss point count | proved | `Hecke.lean`, `Gauss.lean` | `docs/hecke-gauss.md` |
 | `℘` of the square lattice | proved | `SquareLattice.lean` | `docs/twist-central-value.md` §1 |
-| Mathlib's `LFunction` is the twisted series | 3 `sorry` | `LSeriesBridge.lean` | `docs/lseries-bridge.md` |
+| Mathlib's `LFunction` is the twisted series | 2 `sorry` | `LSeriesBridge.lean` | `docs/lseries-bridge.md` |
 | central value: identity (K), rationality, integrality | 3 `sorry` | `TwistCentralValue.lean` | `docs/twist-central-value.md` |
 
 `lake build` reports no warning except these 6 `sorry`. The list of what is left is in

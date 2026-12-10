@@ -42,7 +42,7 @@ sides agree because:
 | `heckeSeq_mul` | twisting the recursion by a sign | proved |
 | `trace_twist` | `a_ℓ(y² = x³ − c²x) = χ(c) a_ℓ(y² = x³ − x)` | proved |
 | `LFunction_curve_eq`, `LSeries_curve_eq` | assembly | proved, modulo the rest |
-| `LFunction_curve_isMultiplicative` | `ofPowerSeries` is multiplicative, then `isMultiplicative_eulerProduct` | sorry (easy–medium) |
+| `LFunction_curve_isMultiplicative` | `ofPowerSeries` is multiplicative, then `isMultiplicative_eulerProduct` | proved (`LFunction_isMultiplicative`, `card_residue`) |
 | `LFunction_curve_prime_pow_good` | §3 | sorry (hard: infrastructure) |
 | `LFunction_curve_prime_pow_bad` | §3 | sorry (medium) |
 | `trace_eq_coeff` | Gauss, §5 | proved (`WeakBSD32a/Gauss.lean`, `docs/hecke-gauss.md`) |

@@ -101,8 +101,47 @@ theorem trace_twist {ℓ : ℕ} [Fact ℓ.Prime] (h2 : ℓ ≠ 2) {c : ZMod ℓ}
 
 /-! ### §3: local factors (`sorry`) -/
 
-theorem LFunction_curve_isMultiplicative (p : ℕ) : (curve p).LFunction.IsMultiplicative := by
-  sorry
+section Local
+
+open WeierstrassCurve IsDedekindDomain NumberField
+
+/-- The residue field of the completion of `ℤ` at `v` has `ℓ` elements. -/
+theorem card_residue (v : HeightOneSpectrum (𝓞 ℚ)) :
+    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ)) =
+      (Rat.HeightOneSpectrum.primesEquiv v).1 := by
+  open Rat.HeightOneSpectrum in
+  have : Fact (primesEquiv v).1.Prime := ⟨(primesEquiv v).2⟩
+  have e : IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ) ≃+*
+      IsLocalRing.ResidueField ℤ_[(primesEquiv v).1] :=
+    IsLocalRing.ResidueField.mapEquiv
+      (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toRingEquiv
+  rw [Nat.card_congr e.toEquiv, Nat.card_congr (PadicInt.residueField).toEquiv]
+  simp
+
+theorem localPolynomial_coeff_zero {R : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    (W : WeierstrassCurve K) : (W.localPolynomial R).coeff 0 = 1 := by
+  unfold localPolynomial
+  split_ifs <;> simp
+
+theorem localEulerFactor_isMultiplicative {R : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    (W : WeierstrassCurve K) (hq : IsPrimePow (Nat.card (IsLocalRing.ResidueField R))) :
+    (W.localEulerFactor R).IsMultiplicative := by
+  apply isMultiplicative_ofPowerSeries_of_isPrimePow _ hq
+  unfold localPowerSeries
+  rw [PowerSeries.constantCoeff_invOfUnit]
+  simp
+
+theorem LFunction_isMultiplicative (W : WeierstrassCurve ℚ) : W.LFunction.IsMultiplicative := by
+  refine isMultiplicative_eulerProduct _ fun v => localEulerFactor_isMultiplicative _ ?_
+  rw [card_residue]
+  exact (Nat.prime_iff.mp (Rat.HeightOneSpectrum.primesEquiv v).2).isPrimePow
+
+end Local
+
+theorem LFunction_curve_isMultiplicative (p : ℕ) : (curve p).LFunction.IsMultiplicative :=
+  LFunction_isMultiplicative _
 
 /-- Good reduction at `ℓ ∤ 2p`. -/
 theorem LFunction_curve_prime_pow_good (p : ℕ) [Fact p.Prime] {ℓ : ℕ} [Fact ℓ.Prime] (h2 : ℓ ≠ 2)

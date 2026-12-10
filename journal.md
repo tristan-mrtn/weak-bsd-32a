@@ -33,3 +33,18 @@ positivity route unnecessary. `lake` warns when a file imports `Mathlib` without
 **Next.** The three local-factor lemmas (`LFunction_curve_isMultiplicative`, `_prime_pow_good`,
 `_prime_pow_bad`), then the central-value lemmas (`A_eq`, `centralValue_rat`,
 `isIntegral_A_sq_div_two`).
+
+## 2026-12-10 (continued)
+
+* **Critical reading of `docs/twist-central-value.md`.** The argument of §4 (rationality, integrality
+  at odd primes) and the case `p ≡ 7 (mod 8)` are not needed for non-vanishing: `A` algebraic and
+  `v(A) > 0` at one prime above `2` are enough (§5bis). The estimates of §5.3 come from Razar and
+  are not independently checked; they are the main risk.
+* **`LFunction_isMultiplicative` proved** (`LSeriesBridge.lean`). The residue field of the
+  completion at `v` has `ℓ` elements (`card_residue`, from `Rat.HeightOneSpectrum.primesEquiv` and
+  `PadicInt.residueField`), so each local factor `ofPowerSeries ℓ f`, with `f(0) = 1`, is
+  multiplicative.
+
+**State.** 5 `sorry`: 2 in `LSeriesBridge.lean`, 3 in `TwistCentralValue.lean`.
+**Next.** `LFunction_curve_prime_pow_bad` (the Euler product at `ℓᵏ` is the factor at `ℓ`; the
+minimal model at `2` and `p` has additive reduction since `v(Δ) = 6` and `v(c₄) ∈ {4, 2}`).
