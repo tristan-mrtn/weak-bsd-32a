@@ -138,4 +138,6 @@ identity (K).
   `eventually_derivWeierstrassP_ne_zero`, `deriv_derivWeierstrassP` (`℘'' = 6℘² − g₂/2`).
 * **T4c proved**: `meromorphicOrderAt_quadratic_weierstrassP_nonneg` (`R = ℘[L − 0] = u²S`,
   `c₂ + c₁u² = u⁴M`, so the function agrees near `0` with an analytic one).
-**Next.** T4d (L5), T4e (L6).
+* **T4d proved**: `exists_Q_const` (L5, square lattice): the defect of (Q) is constant in `u`, by L1 with
+  orders checked at analytic points, at `u₀ ± v ∈ Λ` (order `≥ 2` when `2v ∈ Λ`), and at `0` via L4.
+**Next.** T4e (L6): the constant is `0`, which proves `weierstrassP_Q`.
