@@ -127,4 +127,78 @@ theorem deriv_derivWeierstrassP (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice
     continuousAt_const |>.1 hev
   exact sub_eq_zero.1 this.eq_of_nhds
 
+/-- An even function has vanishing odd-order derivatives at `0`. -/
+theorem iteratedDeriv_eq_zero_of_even {g : ℂ → ℂ} (hg : ∀ u, g (-u) = g u) {i : ℕ}
+    (hi : Odd i) : iteratedDeriv i g 0 = 0 := by
+  have h := iteratedDeriv_comp_neg i g 0
+  have hfun : (fun x => g (-x)) = g := funext hg
+  rw [hfun, hi.neg_one_pow, neg_zero] at h
+  simpa [← CharZero.eq_neg_self_iff] using h
+
+/-- **L4 (removing the pole at `0`).** -/
+theorem meromorphicOrderAt_quadratic_weierstrassP_nonneg (L : PeriodPair) {c₂ c₁ c₀ : ℂ → ℂ}
+    (h₂ : AnalyticAt ℂ c₂ 0) (h₁ : AnalyticAt ℂ c₁ 0) (h₀ : AnalyticAt ℂ c₀ 0)
+    (e₂ : ∀ u, c₂ (-u) = c₂ u) (e₁ : ∀ u, c₁ (-u) = c₁ u)
+    (z₂ : c₂ 0 = 0) (d₂ : iteratedDeriv 2 c₂ 0 + 2 * c₁ 0 = 0) :
+    0 ≤ meromorphicOrderAt (fun u ↦ c₂ u * ℘[L] u ^ 2 + c₁ u * ℘[L] u + c₀ u) 0 := by
+  set R : ℂ → ℂ := L.weierstrassPExcept 0 with hR
+  have hRa : AnalyticAt ℂ R 0 := L.analyticAt_weierstrassPExcept 0
+  have hRe : ∀ u, R (-u) = R u := fun u => by
+    rw [hR, PeriodPair.weierstrassPExcept_neg, neg_zero]
+  have hP : ∀ u, ℘[L] u = R u + 1 / u ^ 2 := fun u => by
+    have := L.weierstrassPExcept_add ⟨0, zero_mem _⟩ u
+    simp only [div_zero, zero_pow two_ne_zero] at this
+    rw [← this, hR]
+    simp
+  -- R = u² S
+  obtain ⟨S, hSa, hS⟩ : ∃ S, AnalyticAt ℂ S 0 ∧ ∀ᶠ u in 𝓝 (0 : ℂ), R u = u ^ 2 * S u := by
+    have : 2 ≤ analyticOrderAt R 0 := by
+      have := (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero (n := 2) hRa).2 ?_
+      · exact_mod_cast this
+      intro i hi
+      interval_cases i
+      · simp [hR, PeriodPair.weierstrassPExcept_zero]
+      · exact iteratedDeriv_eq_zero_of_even hRe (by decide)
+    obtain ⟨g, hg, hfg⟩ := (natCast_le_analyticOrderAt hRa).1 (by exact_mod_cast this)
+    exact ⟨g, hg, by simpa using hfg⟩
+  -- N = u⁴ M
+  set N : ℂ → ℂ := fun u => c₂ u + c₁ u * u ^ 2 with hN
+  have hNa : AnalyticAt ℂ N 0 := by fun_prop
+  obtain ⟨M, hMa, hM⟩ : ∃ M, AnalyticAt ℂ M 0 ∧ ∀ᶠ u in 𝓝 (0 : ℂ), N u = u ^ 4 * M u := by
+    have : 4 ≤ analyticOrderAt N 0 := by
+      have := (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero (n := 4) hNa).2 ?_
+      · exact_mod_cast this
+      intro i hi
+      have hNe : ∀ u, N (-u) = N u := fun u => by simp [hN, e₂, e₁]
+      by_cases hodd : Odd i
+      · exact iteratedDeriv_eq_zero_of_even hNe hodd
+      interval_cases i
+      · simp [hN, z₂]
+      · exact absurd (by decide) hodd
+      · have h2 : iteratedDeriv 2 N 0 = iteratedDeriv 2 c₂ 0 + 2 * c₁ 0 := by
+          simp only [hN]
+          rw [iteratedDeriv_fun_add (f := c₂) (g := fun u => c₁ u * u ^ 2) h₂.contDiffAt
+              (h₁.mul (analyticAt_id.pow 2)).contDiffAt,
+            iteratedDeriv_fun_mul (f := c₁) (g := fun u => u ^ 2) h₁.contDiffAt
+              (analyticAt_id.pow 2).contDiffAt]
+          simp [Finset.sum_range_succ]
+          ring
+        rw [h2, d₂]
+      · exact absurd (by decide) hodd
+    obtain ⟨g, hg, hfg⟩ := (natCast_le_analyticOrderAt hNa).1 (by exact_mod_cast this)
+    exact ⟨g, hg, by simpa using hfg⟩
+  have hana : AnalyticAt ℂ (fun u => M u + c₂ u * (2 * S u + R u ^ 2) + c₁ u * R u + c₀ u) 0 := by
+    fun_prop
+  have heq : (fun u => M u + c₂ u * (2 * S u + R u ^ 2) + c₁ u * R u + c₀ u) =ᶠ[𝓝[≠] (0 : ℂ)]
+      fun u ↦ c₂ u * ℘[L] u ^ 2 + c₁ u * ℘[L] u + c₀ u := by
+    filter_upwards [hM.filter_mono nhdsWithin_le_nhds, hS.filter_mono nhdsWithin_le_nhds,
+      self_mem_nhdsWithin] with u hu hu' hu0
+    have hu0 : u ≠ 0 := hu0
+    have h4 : u ^ 4 * M u = c₂ u + c₁ u * u ^ 2 := hu.symm
+    rw [hP, hu']
+    field_simp
+    linear_combination h4
+  rw [← meromorphicOrderAt_congr heq]
+  exact hana.meromorphicOrderAt_nonneg
+
 end WeakBSD32a

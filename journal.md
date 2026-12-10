@@ -136,4 +136,6 @@ identity (K).
 * **T4a, T4b proved** (`EllipticLiouville.lean`): `exists_eq_const_of_periodic` (meromorphic, `Λ`-periodic,
   order `≥ 0` everywhere ⇒ constant where analytic), `apply_eq_apply_of_periodic`,
   `eventually_derivWeierstrassP_ne_zero`, `deriv_derivWeierstrassP` (`℘'' = 6℘² − g₂/2`).
-**Next.** T4c (pole removal at `0`), T4d (L5), T4e (L6).
+* **T4c proved**: `meromorphicOrderAt_quadratic_weierstrassP_nonneg` (`R = ℘[L − 0] = u²S`,
+  `c₂ + c₁u² = u⁴M`, so the function agrees near `0` with an analytic one).
+**Next.** T4d (L5), T4e (L6).
