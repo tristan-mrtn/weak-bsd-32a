@@ -112,4 +112,8 @@ identity (K).
   `WeakBSD32a.TwoIntegral`, which trips the `dupNamespace` linter on `TwoIntegral.*` names).
 * **T2 proved** (`TwoIntegral.inv_one_add_two_mul`, `.inv_one_add_one_add_I_mul`): `2β` is a root of
   `f.scaleRoots 2`, so `d + 2β` is a root of a monic integer polynomial with odd constant term.
-**Next.** T6, T8 (algebra), then T7 (orbit sum).
+* **T7a, T7b proved** (`DivisionValues.lean`; `squares` and `A` moved there unchanged): `rot (a,b) = (−b,a)`,
+  `x(rot β) = −x β`, and a rotation-invariant sum over a rotation-stable set is 4 times a sum.
+  Simplification: the involution `β ↦ iβ` gives `A = Σ i/(x²+1)`; grouping by 4 gives
+  `A²/2 = (−4+3i)(Σ_D u_β)²` with `u_β` `TwoIntegral`, so `N = (p²−1)/8` odd is not needed.
+**Next.** T6, T7c, T8, reducing the 2-adic `sorry` to `TwoIntegral ((x_β − r)/2)` (T4 + T5).

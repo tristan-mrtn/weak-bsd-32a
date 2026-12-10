@@ -5,6 +5,8 @@ Authors: Tristan Martin (with Claude Code, Opus 5.5)
 -/
 import WeakBSD32a.Basic
 import WeakBSD32a.SquareLattice
+import WeakBSD32a.DivisionValues
+import WeakBSD32a.TwoIntegral
 import WeakBSD32a.TwistContinuation
 
 /-!
@@ -49,15 +51,6 @@ def IsLFunction (p : ℕ) (L : ℂ → ℂ) : Prop :=
 
 /-- The central value `√p · L(E_p, 1) / ϖ`. -/
 noncomputable def centralValue (p : ℕ) (L : ℂ → ℂ) : ℂ := Real.sqrt p * L 1 / varpi
-
-/-- The squares of `(ℤ[i]/p)ˣ`, as pairs `(a, b)` for `a + bi`: `(a² + b²)^((p-1)/2) = 1`. -/
-def squares (p : ℕ) [NeZero p] : Finset (ZMod p × ZMod p) :=
-  Finset.univ.filter fun β => (β.1 ^ 2 + β.2 ^ 2) ^ ((p - 1) / 2) = 1
-
-/-- `A p = ∑_{(β/p)₂ = 1} 1 / (℘(βϖ/p) - i)`. -/
-noncomputable def A (p : ℕ) [NeZero p] : ℂ :=
-  ∑ β ∈ squares p,
-    1 / (℘[squareLattice] ((β.1.val + β.2.val * I) * varpi / p) - I)
 
 /-! ### §1: the square lattice -/
 
