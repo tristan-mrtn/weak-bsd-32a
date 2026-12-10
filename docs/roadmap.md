@@ -54,7 +54,7 @@ Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
 
 ## Order of work
 
-1. State the final theorem with all pieces as `sorry` (`WeakBSD32a/InfiniteFamily.lean`) and
+1. **Done.** State the final theorem with all pieces as `sorry` (`WeakBSD32a/InfiniteFamily.lean`) and
    prove C.
 2. A: the algebraic deduction from (K), rationality and `A²/2` integral; then the `℘` facts.
 3. B: elementary descent, unless the toolchain is upgraded.
