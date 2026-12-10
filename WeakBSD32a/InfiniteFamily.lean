@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Tristan Martin (with Claude Code, Opus 5.5)
 -/
 import WeakBSD32a.TwistCentralValue
+import WeakBSD32a.Descent
 
 /-!
 # Weak BSD for infinitely many curves
@@ -16,9 +17,10 @@ equal to it on `3/2 < re s`.
 
 ## Remaining inputs (`sorry`)
 
+`finite_point` is proved (`WeakBSD32a.Descent`, `docs/descent.md`).
+
 * `LSeries_curve_eq`: Mathlib's `L`-series of `E_p` is the twisted series `∑ (p/n) aₙ n⁻ˢ`
   (point counts, and the reduction types at `2` and `p`);
-* `finite_point`: `E_p(ℚ)` is finite for `p ≡ 3 (mod 8)` (2-descent; Genocchi, Nagell);
 * the `sorry`s of `WeakBSD32a.TwistCentralValue`.
 -/
 
@@ -45,9 +47,31 @@ theorem LSeries_curve_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {s : ℂ} (hs
     (curve p).LSeries s = LSeries (fun n => (twistCoeff p n : ℂ)) s := by
   sorry
 
+/-- `E_p(ℚ) = {O, (0,0), (±p, 0)}` for `p ≡ 3 (mod 8)`, by `2`-isogeny descent
+(`WeakBSD32a.Descent`). -/
 theorem finite_point (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) :
     Finite (curve p).toAffine.Point := by
-  sorry
+  classical
+  let f : (curve p).toAffine.Point → Option (ℚ × ℚ)
+    | .zero => none
+    | @WeierstrassCurve.Affine.Point.some _ _ _ x y _ => some (x, y)
+  have hf : Function.Injective f := by
+    rintro (_ | ⟨_⟩) (_ | ⟨_⟩) e <;> simp_all [f]
+  have hrange : Set.range f ⊆ {none, some (0, 0), some ((p : ℚ), 0), some (-(p : ℚ), 0)} := by
+    rintro _ ⟨_ | @⟨x, y, h⟩, rfl⟩
+    · simp [f]
+    have heq := (WeierstrassCurve.Affine.equation_iff ..).1 h.1
+    simp only [curve] at heq
+    have hy : y = 0 := Descent.eq_zero_of_sq_eq (x := x) (Fact.out) hp (by linear_combination heq)
+    subst hy
+    have : x * (x - p) * (x + p) = 0 := by linear_combination -heq
+    rcases mul_eq_zero.1 this with h | h
+    · rcases mul_eq_zero.1 h with h | h
+      · simp [f, h]
+      · simp [f, show x = p by linear_combination h]
+    · simp [f, show x = -p by linear_combination h]
+  have : Finite (Set.range f) := ((Set.toFinite _).subset hrange).to_subtype
+  exact Finite.of_injective_finite_range hf
 
 /-! ### The analytic side -/
 
