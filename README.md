@@ -154,8 +154,8 @@ under the direction of the repository owner, who set the rules above and approve
 
 Measured for the stage that closed the last `sorry` (`A_eq`, PR #13; `docs/twist-central-value.md`
 §3bis, roadmap K1–K15). Token counts are the sub-agents' own totals; the orchestrator's tokens were not
-measured. Earlier stages (descent, continuation, Hecke, the 2-adic estimate) ran in previous sessions
-whose token use was not recorded.
+measured. The 2-adic estimate (PR #11, #12) is measured below; earlier stages (descent, continuation,
+Hecke) ran in previous sessions whose token use was not recorded.
 
 | Task | Tier | Tokens | Agent time |
 |---|---|---:|---:|
@@ -181,6 +181,38 @@ at the first mid-tier attempt: no escalation was needed. Wall clock for the stag
 The route chosen avoids Weierstrass `ζ`, Legendre's relation and Kronecker's limit formula (none of
 which is in Mathlib): `1/(℘ − i)` is written with a cotangent series, and `L(1)` is read off the
 functional equation of the theta kernels already used for the continuation.
+
+### Cost of the previous stage: the 2-adic estimate of `A`
+
+Measured for the stage that replaced rationality and integrality by the 2-adic estimate and proved it
+(PRs #11 and #12; `docs/twist-central-value.md` §5bis–5quater, roadmap T1–T8, T4a–T4i). Same conventions:
+the sub-agents' own totals, the orchestrator's tokens not measured.
+
+| Task | Tier | Tokens | Agent time |
+|---|---|---:|---:|
+| numerical check of `v(A) = 1/2`, `p ≤ 200` (`check_A_2adic.py`) | small | 74 k | 1 min |
+| paper proof §5ter, `check_A_2adic_proof.py` | top-tier | 163 k | 12 min |
+| statements per §5bis (`exists_odd_mul_isIntegral_A_sq_div_two`, `centralValue_ne_zero`) | mid | 86 k | 2 min |
+| T1, T3 `TwoIntegral` | mid | 81 k | 2 min |
+| T2 inverse of `1 + (1+i)α` | mid | 88 k | 2 min |
+| T7a, T7b rotation by `i` and its orbits | mid | 91 k | 2 min |
+| T6, T7c, T8 assembly | mid | 94 k | 3 min |
+| T5 Lemma T (division polynomials under `x = μX + r`) | mid | 159 k | 10 min |
+| plan §5quater for T4 (identity (Q), multiplication formula) | top-tier | 280 k | 17 min |
+| T4f–T4i (L7–L10): corollaries of (Q), `normEDS`, multiplication formula | mid | 195 k | 11 min |
+| T4a, T4b (L1–L3): elliptic Liouville, `℘''` | mid | 104 k | 2 min |
+| T4c (L4): pole removal at `0` | mid | 95 k | 3 min |
+| T4d (L5): (Q) up to a constant | mid | 139 k | 6 min |
+| T4e (L6): (Q) | mid | 87 k | 2 min |
+| **total (sub-agents)** | | **≈ 1.74 M** | **≈ 1 h 15** |
+
+By tier: small ≈ 74 k, mid ≈ 1.22 M, top-tier ≈ 444 k, last-resort 0. All lemmas were proved at the
+first mid-tier attempt: no escalation was needed. Wall clock for the stage: about 1 h 50
+(17:35–19:22 UTC), including setting up the cloud environment (Lean toolchain and Mathlib cache);
+about 2 100 lines of Lean added. Two simplifications were found on the way: the parity of
+`N = (p²−1)/8` is not needed (`A²/2 = (−4+3i)(Σ_D u_β)²`), and "x_β is a root of the `p`-division
+polynomial" needs only one identity between values of `℘`, proved by Liouville, with no addition
+formula, uniformisation or reduction of the curve.
 
 ## Use of AI
 
