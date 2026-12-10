@@ -103,3 +103,11 @@ identity (K).
 * Mathlib (`fc4f59e`) has neither the addition formula for `℘` nor `x([n]P) = Φₙ/ΨSqₙ`: T4 below is large.
 **State.** 2 `sorry`: `A_eq`, `exists_odd_mul_isIntegral_A_sq_div_two`. Breakdown in `docs/roadmap.md`.
 **Next.** T1–T3 (`TwoIntegral`).
+
+## 2026-12-10 (orchestration, step 4: T1, T3)
+
+* **`TwoIntegral.lean`** (sorry-free): `TwoIntegral z :⇔ ∃ d` odd, `d·z` algebraic integer; closed under
+  `+ − ·`, powers, finite sums, division by odd integers; contains `I`; `2⁻¹` and `(1+i)⁻¹` are not
+  `TwoIntegral`; for `s² = 1 − 2i`, `s` and `s⁻¹` are. Namespace `WeakBSD32a` (not
+  `WeakBSD32a.TwoIntegral`, which trips the `dupNamespace` linter on `TwoIntegral.*` names).
+**Next.** T2 (inverse of `1 + (1+i)α`).
