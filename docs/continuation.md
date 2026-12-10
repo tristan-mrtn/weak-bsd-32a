@@ -9,7 +9,7 @@ Let `p ≡ 3 (mod 4)` be prime. Let `R(n)` be the set of pairs `(a, b) ∈ ℤ²
 
 **Claim.** There is an entire function equal to `L(E_p, s)` on `re s > 3/2` (`exists_continuation`).
 
-The proof follows Hecke's method for `E` (`WeakBSD32a/FEPair.lean`), done one residue class at a time.
+The proof follows Hecke's method for `E`, done one residue class at a time.
 
 ## 1. Absolute convergence for `σ > 3/2` (`summable_twist`)
 

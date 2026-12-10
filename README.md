@@ -11,4 +11,8 @@ of LMFDB 32.a3) has `L(E_p, 1) ≠ 0` and finitely many rational points.
 * `WeakBSD32a/`: Lean sources (Lean `v4.36.0`, Mathlib `fc4f59e`). Statements are written
   first with `sorry`, then proved. No new axioms.
 
+**State**: `lake build` has no warning other than the 6 remaining `sorry`: 3 in
+`LSeriesBridge.lean` (local factors) and 3 in `TwistCentralValue.lean` (identity (K), rationality,
+integrality). Proved: `finite_point`, the continuation, Gauss and Hecke, the square lattice.
+
 Build: `lake build`.
