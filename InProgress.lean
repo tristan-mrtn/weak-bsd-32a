@@ -10,4 +10,4 @@ on `sorryAx`) without failing. Move a theorem to `Verify.lean` once it is finish
 open WeakBSD32a
 
 #print axioms InfiniteFamily.infinite_setOf_weakBSDRankZero
-#print axioms TwistCentralValue.exists_int_eq_centralValue_and_modEq
+#print axioms TwistCentralValue.centralValue_ne_zero

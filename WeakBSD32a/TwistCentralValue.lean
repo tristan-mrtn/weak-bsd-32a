@@ -8,11 +8,10 @@ import WeakBSD32a.SquareLattice
 import WeakBSD32a.TwistContinuation
 
 /-!
-# Integrality and parity of the central value of the twists `E_p`
+# Non-vanishing of the central value of the twists `E_p`
 
 For a prime `p ≡ 3 (mod 4)`, let `E_p : y² = x³ - p²x`, the twist of `y² = x³ - x` by `ℚ(√p)`.
-Then the central value `S = √p · L(E_p, 1) / ϖ` (`centralValue`) is an integer, and
-`S ≡ (p+1)/4 (mod 2)`.
+Then the central value `S = √p · L(E_p, 1) / ϖ` (`centralValue`) is non-zero when `p ≡ 3 (mod 8)`.
 The paper proof is in `docs/twist-central-value.md` (§ numbers below refer to it).
 
 ## Modelling choices
@@ -27,12 +26,11 @@ The paper proof is in `docs/twist-central-value.md` (§ numbers below refer to i
 
 `A p = ∑_{(β/p)₂ = 1} 1 / (℘(βϖ/p) - i)`, over the squares `β` of `(ℤ[i]/p)ˣ`. Then
 * (K) `A = i (p(p+1)/4 + ε √p S)`, with `ε = (-1)^((p+1)/4)` (§3);
-* `S ∈ ℚ` (§4.1–4.3);
-* `A² / 2` is an algebraic integer (§4.4, §5).
+* `A` is algebraic and `A² / 2` is integral at `2` (§5ter: `v(A) = 1/2`).
 
-The rest is algebra: with `m = p(p+1)/4`, (K) gives `A² - 2imA = m² - pS²`, so `(m² - pS²)/2`
-is a rational algebraic integer, hence an integer. Thus `pS² ∈ ℤ`, so `S ∈ ℤ` (`p` squarefree,
-`S ∈ ℚ`), and `pS² ≡ m² (mod 2)`, i.e. `S ≡ m ≡ (p+1)/4 (mod 2)`.
+For `p ≡ 3 (mod 8)`, `S = 0` would give `A = i m` with `m = p(p+1)/4` odd, so `A²/2 = -m²/2` is a
+rational number whose odd multiple `d m²/2` would be an algebraic integer, hence an integer: but
+`d m²` is odd. So `S ≠ 0` (`centralValue_ne_zero`).
 -/
 
 open Complex
@@ -76,18 +74,16 @@ theorem A_eq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ} (hL : I
     A p = I * (p * (p + 1) / 4 + (-1) ^ ((p + 1) / 4) * Real.sqrt p * centralValue p L) := by
   sorry
 
-/-! ### §4–5: rationality and integrality -/
+/-! ### §4–5: integrality -/
 
-theorem centralValue_rat (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) {L : ℂ → ℂ}
-    (hL : IsLFunction p L) :
-    ∃ q : ℚ, centralValue p L = q := by
+/-- `A` is algebraic and `v(A²/2) ≥ 0` at every prime above `2` (§5ter: `v(A) = 1/2`), encoded
+without valuations: an odd multiple of `A²/2` is an algebraic integer. -/
+theorem exists_odd_mul_isIntegral_A_sq_div_two (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) :
+    ∃ d : ℤ, Odd d ∧ IsIntegral ℤ ((d : ℂ) * (A p ^ 2 / 2)) := by
   sorry
 
-theorem isIntegral_A_sq_div_two (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) :
-    IsIntegral ℤ (A p ^ 2 / 2) := by
-  sorry
+/-! ### Non-vanishing -/
 
-/-! ### Integrality and parity -/
 
 /-- A rational `q` with `p q² ∈ ℤ`, `p` prime, is an integer (its denominator `d` has `d² ∣ p`). -/
 theorem exists_int_of_mul_sq {p : ℕ} (hp : p.Prime) {q : ℚ} {z : ℤ} (h : (p : ℚ) * q ^ 2 = z) :
@@ -107,66 +103,35 @@ theorem exists_int_of_mul_sq {p : ℕ} (hp : p.Prime) {q : ℚ} {z : ℤ} (h : (
     have := Nat.le_of_dvd hp.pos h3
     nlinarith [hp.two_le]
 
-theorem exists_int_eq_centralValue_and_modEq (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3)
-    {L : ℂ → ℂ} (hL : IsLFunction p L) :
-    ∃ n : ℤ, centralValue p L = n ∧ n ≡ ((p + 1) / 4 : ℕ) [ZMOD 2] := by
-  have hpp : p.Prime := Fact.out
-  obtain ⟨q, hq⟩ := centralValue_rat p hp hL
-  have hK := A_eq p hp hL
+
+/-- The central value does not vanish for `p ≡ 3 (mod 8)`. -/
+theorem centralValue_ne_zero (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) {L : ℂ → ℂ}
+    (hL : IsLFunction p L) : centralValue p L ≠ 0 := by
+  intro h0
+  have hK := A_eq p (by omega) hL
+  rw [h0, mul_zero, add_zero] at hK
+  obtain ⟨d, hd, hdint⟩ := exists_odd_mul_isIntegral_A_sq_div_two p hp
   set k := (p + 1) / 4 with hk
   have hk4 : p + 1 = 4 * k := by omega
-  -- `m = p(p+1)/4 = pk`
+  have hkodd : k % 2 = 1 := by omega
   have hm : (p : ℂ) * (p + 1) / 4 = ((p * k : ℕ) : ℂ) := by
     have : (p : ℂ) + 1 = ((4 * k : ℕ) : ℂ) := by rw [← hk4]; push_cast; ring
     rw [this]; push_cast; ring
-  rw [hm, hq] at hK
-  have hε : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
-  have hsq : ((Real.sqrt p : ℝ) : ℂ) ^ 2 = p := by
-    rw [← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _)]; simp
-  -- (K) gives `A²/2 - i m A = (m² - p q²)/2`
-  have key : A p ^ 2 / 2 - I * ((p * k : ℕ) : ℂ) * A p =
-      (((((p * k : ℕ) : ℚ) ^ 2 - p * q ^ 2) / 2 : ℚ) : ℂ) := by
-    rw [hK]
-    push_cast
-    linear_combination
-      (((p * k : ℂ) + (-1) ^ k * (Real.sqrt p : ℂ) * q) ^ 2 / 2 -
-          (p * k : ℂ) * ((p * k : ℂ) + (-1) ^ k * (Real.sqrt p : ℂ) * q)) * I_sq -
-        ((q : ℂ) ^ 2 / 2 * ((-1) ^ k) ^ 2) * hsq - ((q : ℂ) ^ 2 / 2 * p) * hε
-  -- the left side is an algebraic integer
-  have hA2 := isIntegral_A_sq_div_two p hp
-  have two_int : IsIntegral ℤ (2 : ℂ) := by
-    simpa using isIntegral_algebraMap (R := ℤ) (A := ℂ) (x := 2)
-  have m_int : IsIntegral ℤ ((p * k : ℕ) : ℂ) := by
-    simpa using isIntegral_algebraMap (R := ℤ) (A := ℂ) (x := ((p * k : ℕ) : ℤ))
-  have hA : IsIntegral ℤ (A p) := by
-    refine IsIntegral.of_pow (n := 2) two_pos ?_
-    have : A p ^ 2 = 2 * (A p ^ 2 / 2) := by ring
-    rw [this]
-    exact two_int.mul hA2
-  have hint : IsIntegral ℤ ((((((p * k : ℕ) : ℚ) ^ 2 - p * q ^ 2) / 2 : ℚ) : ℂ)) := by
-    rw [← key]
-    exact hA2.sub (((isIntegral_I ℤ).mul m_int).mul hA)
-  -- so `(m² - p q²)/2` is an integer `N`
-  have hint' : IsIntegral ℤ ((((p * k : ℕ) : ℚ) ^ 2 - p * q ^ 2) / 2) :=
-    (isIntegral_algebraMap_iff (A := ℚ) (B := ℂ)).1 hint
+  rw [hm] at hK
+  have hq : (d : ℂ) * (A p ^ 2 / 2) = ((-((d : ℚ) * ((p * k : ℕ) : ℚ) ^ 2) / 2 : ℚ) : ℂ) := by
+    rw [hK]; push_cast; ring_nf; simp only [I_sq]; ring
+  rw [hq] at hdint
+  have hint' := (isIntegral_algebraMap_iff (A := ℚ) (B := ℂ)).1 hdint
   obtain ⟨N, hN⟩ := IsIntegrallyClosed.isIntegral_iff.1 hint'
   simp only [algebraMap_int_eq, eq_intCast] at hN
-  -- `p q² ∈ ℤ`, so `q ∈ ℤ`
-  obtain ⟨n, rfl⟩ := exists_int_of_mul_sq hpp (q := q) (z := ((p * k : ℕ) : ℤ) ^ 2 - 2 * N) (by
-    push_cast at hN ⊢; linarith)
-  refine ⟨n, hq, ?_⟩
-  -- parity: `m² - p n² = 2N` with `m = pk`, `p` odd
-  have hZ : ((p : ℤ) * k) ^ 2 - p * n ^ 2 = 2 * N := by
-    have : ((((p : ℤ) * k) ^ 2 - p * n ^ 2 : ℤ) : ℚ) = ((2 * N : ℤ) : ℚ) := by
-      push_cast; push_cast at hN; linarith
+  have hZ : (d : ℤ) * ((p : ℤ) * k) ^ 2 = -2 * N := by
+    have : (((d : ℤ) * ((p : ℤ) * k) ^ 2 : ℤ) : ℚ) = ((-2 * N : ℤ) : ℚ) := by
+      push_cast at hN ⊢; linarith
     exact_mod_cast this
-  have hev : Even (((p : ℤ) * k) ^ 2 - p * n ^ 2) := ⟨N, by omega⟩
-  have hpodd : ¬ Even (p : ℤ) := by
-    rw [Int.not_even_iff_odd, Int.odd_iff]; omega
-  simp only [Int.even_sub, Int.even_pow, Int.even_mul, hpodd, false_or, ne_eq,
-    OfNat.ofNat_ne_zero, not_false_eq_true, and_true] at hev
-  rw [Int.even_iff, Int.even_iff] at hev
-  unfold Int.ModEq
-  omega
+  have hpodd : Odd (p : ℤ) := by rw [Int.odd_iff]; omega
+  have hkodd' : Odd (k : ℤ) := by rw [Int.odd_iff]; omega
+  have hodd : Odd ((d : ℤ) * ((p : ℤ) * k) ^ 2) := hd.mul ((hpodd.mul hkodd').pow)
+  rw [hZ] at hodd
+  exact (Int.not_even_iff_odd.2 hodd) ⟨-N, by ring⟩
 
 end WeakBSD32a.TwistCentralValue

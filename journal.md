@@ -91,3 +91,15 @@ identity (K).
 * **Not in Mathlib:** the uniformisation `ℂ/Λ ≅ E(ℂ)` and `[n]P = O ⇒ ψ_n(x(P)) = 0`; both are also
   needed for "`A` algebraic".
 **Next.** Rewrite `centralValue_rat` and `isIntegral_A_sq_div_two` as "A algebraic" and "v₂(A) > 0".
+
+## 2026-12-10 (orchestration, step 3)
+
+* **Statements rewritten per §5bis.** `centralValue_rat`, `isIntegral_A_sq_div_two` and the parity theorem
+  `exists_int_eq_centralValue_and_modEq` are removed. The new `exists_odd_mul_isIntegral_A_sq_div_two`
+  (`∃ d` odd, `d · A²/2` algebraic integer, for `p ≡ 3 (mod 8)`) says "`A` algebraic and `v(A²/2) ≥ 0`
+  above `2`" without valuations. `centralValue_ne_zero` (proved) deduces non-vanishing: if `S = 0`, (K)
+  gives `A = im`, `m = p(p+1)/4` odd, and `d m²/2` would be an integer. `L_one_ne_zero` uses it.
+  `exists_int_of_mul_sq` stays (named in the frozen `Verify.lean`), unused.
+* Mathlib (`fc4f59e`) has neither the addition formula for `℘` nor `x([n]P) = Φₙ/ΨSqₙ`: T4 below is large.
+**State.** 2 `sorry`: `A_eq`, `exists_odd_mul_isIntegral_A_sq_div_two`. Breakdown in `docs/roadmap.md`.
+**Next.** T1–T3 (`TwoIntegral`).

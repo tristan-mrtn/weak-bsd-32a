@@ -211,7 +211,9 @@ integral. Contradiction.
 So the proof needs only: (K); `A` algebraic (a sum of `x`-coordinates of `p`-torsion points); and the
 2-adic estimate of §5ter (proved there) for `p ≡ 3 (mod 8)`. A single valuation is enough: §4.1–4.4 (Galois action,
 Weil pairing, rationality, integrality at odd primes) and the case `p ≡ 7 (mod 8)` are not needed.
-The Lean statements `centralValue_rat` and `isIntegral_A_sq_div_two` will be replaced accordingly.
+In Lean (`TwistCentralValue.lean`) this is `exists_odd_mul_isIntegral_A_sq_div_two`: an odd multiple of `A²/2`
+is an algebraic integer (that is, `A` is algebraic and `v(A²/2) ≥ 0` at every prime above `2`), and
+`centralValue_ne_zero` deduces non-vanishing from it and (K).
 
 **Numerical check** (`scripts/check_A_2adic.py`). For the 12 primes `p ≡ 3 (mod 8)`, `p ≤ 200`, `A` computed
 directly from the division values (40 digits, no L-value) is `i(a + b√p)` with `a = p(p+1)/4`, `b = −S_p ∈ ℤ`,

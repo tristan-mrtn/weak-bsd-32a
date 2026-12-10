@@ -75,18 +75,8 @@ theorem isLFunction_iff (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (L : ℂ → �
 theorem L_one_ne_zero (p : ℕ) [Fact p.Prime] (hp : p % 8 = 3) {L : ℂ → ℂ}
     (hL : IsContinuation (curve p) L) : L 1 ≠ 0 := by
   have hp4 : p % 4 = 3 := by omega
-  obtain ⟨n, hn, hmod⟩ :=
-    exists_int_eq_centralValue_and_modEq p hp4 ((isLFunction_iff p hp4 L).1 hL)
-  -- `(p + 1) / 4` is odd, so `n` is odd, so `n ≠ 0`
-  have hodd : ((p + 1) / 4 : ℕ) % 2 = 1 := by omega
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    unfold Int.ModEq at hmod
-    omega
-  intro h1
-  apply hn0
-  have : (n : ℂ) = 0 := by rw [← hn, centralValue, h1]; simp
-  exact_mod_cast this
+  intro h
+  exact centralValue_ne_zero p hp ((isLFunction_iff p hp4 L).1 hL) (by simp [centralValue, h])
 
 /-! ### The theorem -/
 

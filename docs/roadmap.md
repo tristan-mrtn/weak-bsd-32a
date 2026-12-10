@@ -63,7 +63,7 @@ Dirichlet's theorem is in Mathlib: `Nat.forall_exists_prime_gt_and_eq_mod`
 | 4 | A: continuation of `L(E_p, s)` (`TwistContinuation.lean`) | done |
 | 5 | A: Hecke and Gauss for `coeff` (`Hecke.lean`, `Gauss.lean`) | done |
 | 6 | A: local factors of Mathlib's `LFunction` (`LSeriesBridge.lean`): fully proved | done |
-| 7 | A: identity (K), rationality, integrality (`TwistCentralValue.lean`) | 3 `sorry` |
+| 7 | A: identity (K) and the 2-adic estimate (`TwistCentralValue.lean`) | 2 `sorry` |
 
 Task 7 is the hardest: Eisenstein–Kronecker (§3.1), Galois action (§4.1–4.2), 2-adic estimates
 (§5). Task 6 needs a minimal model and the reduction type at `2` and `p`.
@@ -75,8 +75,40 @@ on `sorryAx` and moves from `InProgress.lean` to `Verify.lean`. Three `sorry` re
 proved (none may be removed by weakening a statement, adding an axiom or silencing the linter):
 
 * `LSeriesBridge.lean` is now `sorry`-free.
-* `WeakBSD32a/TwistCentralValue.lean` (§3–5 of `docs/twist-central-value.md`):
-  `A_eq` (identity (K)), `centralValue_rat`, `isIntegral_A_sq_div_two`.
+* `WeakBSD32a/TwistCentralValue.lean`: `A_eq` (identity (K), §3) and
+  `exists_odd_mul_isIntegral_A_sq_div_two` (§5ter). `centralValue_ne_zero` (non-vanishing for
+  `p ≡ 3 (mod 8)`) is proved from them; rationality and integrality at odd primes are no longer needed.
+
+### Breakdown of `exists_odd_mul_isIntegral_A_sq_div_two` (§5ter)
+
+`TwoIntegral z :⇔ ∃ d : ℤ, Odd d ∧ IsIntegral ℤ (d * z)` (`v(z) ≥ 0` at every prime above `2`).
+`s² = 1 − 2i`, `r = 1/s`, `μ = −2i/s`, `κ = r² + 1 = (2−2i)/(1−2i)`, `x_β = ℘(βϖ/p)`, `X_β = (x_β − r)/μ`.
+
+| # | Lemma | Size | State |
+|---|---|---|---|
+| T1 | `TwoIntegral` is a subring of `ℂ` containing `I` and the algebraic integers | small | |
+| T2 | `TwoIntegral α`, `1 + (1+i)α ≠ 0` ⇒ `TwoIntegral (1 + (1+i)α)⁻¹` (constant term of the shifted polynomial is odd) | medium | |
+| T3 | `s`, `s⁻¹` are `TwoIntegral`; `1/(1+i)` is not | small | |
+| T4 | `x_β` is a root of the `p`-division polynomial of `y² = x³ − x` (Mathlib's `preΨ'`) | **large** | |
+| T4a | addition formula for `℘` (doubly periodic entire ⇒ constant) | large | |
+| T4b | `℘(nz) = Φₙ(℘ z)/ΨSqₙ(℘ z)` by induction with Mathlib's recursions | large | |
+| T5 | Lemma T: under `x = μX + r` the division polynomial has coefficients in `ℤ[i]`, leading coefficient `p`; so `TwoIntegral X_β` | medium | |
+| T6 | `x_β² + 1 = κ(1 + (1+i)T_β)` with `TwoIntegral T_β`, and `x_β² + 1 ≠ 0` | small | |
+| T7 | orbit sum: `A = (1+3i)(N + (1+i)W)`, `N = (p²−1)/8`, `TwoIntegral W` (`℘(iz) = −℘(z)`, squares stable under `μ₄`) | medium | |
+| T8 | `A²/2 = (−4+3i)(N + (1+i)W)²`, conclusion | small | |
+
+Order: T1, T3, T2, T6, T8, T7, T5, then T4 (shared with `A_eq`: T4a is also needed in §3.2).
+
+### Breakdown of `A_eq` (identity (K), §3)
+
+| # | Lemma | Size |
+|---|---|---|
+| K1 | Weierstrass `ζ` of the square lattice; Legendre's relation, `ζ(ϖ/2) = π/(2ϖ)` | large |
+| K2 | Eisenstein–Kronecker: `L(1, χ)` as a sum of `ζ(α/c) − πᾱ/c̄` (Hecke's trick, continuation at `s = 1`) | **very large** |
+| K3 | addition formula for `ζ` (from T4a), character sums R 2.4–2.18 | large |
+| K4 | specialisation to `D = p²`, `p ≡ 3 (mod 4)`: (K) | medium |
+
+To be refined into smaller lemmas once T1–T8 are done.
 
 `lake build` must then report no warning at all.
 
