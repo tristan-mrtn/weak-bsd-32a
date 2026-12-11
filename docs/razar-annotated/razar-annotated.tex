@@ -1,0 +1,607 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\vp}{\varpi}
+\newcommand{\leanus}{\textunderscore\allowbreak}
+\newcommand{\lean}[1]{{\ttfamily\let\_\leanus #1}}
+\newcommand{\file}[1]{{\ttfamily\let\_\leanus #1}}
+\sloppy\emergencystretch=3em
+\newcommand{\R}[1]{(R\,#1)}
+\newcommand{\Sq}{\mathrm{Sq}}
+
+% a framed remark, built from \fbox and minipage only
+\newsavebox{\frbox}
+\newenvironment{framedremark}[1]
+  {\par\medskip\noindent\begin{lrbox}{\frbox}\begin{minipage}{0.95\linewidth}\smallskip
+   \noindent\textbf{#1.}\ }
+  {\smallskip\end{minipage}\end{lrbox}\fbox{\usebox{\frbox}}\par\medskip}
+
+\title{An annotated reading of Razar (1974), \S\S3--4,\\
+and how the formalization closes the gap in ``Lemma 4.1''}
+\author{Notes accompanying the Lean repository \texttt{weak-bsd-32a}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+M.~J.~Razar's paper \cite{Razar} proves, among other things, that for a prime $p\equiv 3\pmod 8$
+the value $L_D(1)/\omega$ is a $2$-adic unit for $D=p^2$, i.e.\ that $L(E_p,1)\neq 0$ for
+$E_p: y^2=x^3-p^2x$. We read \S\S II--IV of the paper (the parts this depends on), state and reproduce
+the $2$-adic estimate of \S IV that we label ``Lemma~4.1'', and locate precisely what is wrong with it.
+The paper contains no item numbered ``Lemma 4.1''; we use the label for the estimate
+\R{4.14}--\R{4.17}. Its first congruence, $S_\nu\equiv N''u\,2^{1/4}\pmod 2$ with $u$ independent of
+$\nu$, is false: we prove $v(S_\nu-S_{\nu+2})=1/2$ for $p\equiv 3\pmod 8$, and check it numerically
+for $p\le 59$. The congruence holds only modulo $2^{1/2}$. Razar uses the false form once, in
+Theorem~3(iii) ($p\equiv5\pmod 8$, ``$S_0$ is even''), where $S_0$ is in fact not even, although the
+conclusion survives. The case formalized here (Theorem~1(iii)) uses only the second, correct congruence. Two smaller
+defects in \S III are also documented: the model \R{3.5} does not follow from the substitution \R{3.6}
+as printed, and the point with $X=0$ is a $(2+i)$-division point, not a $(1+2i)$-division point.
+Finally we give the argument used in the Lean formalization. It replaces Razar's \S\S III--IV by a short
+$2$-adic argument that needs only the inequality $v(A)\ge 1/2$, and we map every step to a Lean theorem.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Scope, conventions, and summary of findings}
+
+\paragraph{Source.} M.~J.~Razar, \emph{The non-vanishing of $L(1)$ for certain elliptic curves with no
+first descents}, Amer.\ J.\ Math.\ 96 (1974), 104--126 \cite{Razar}. We read the JSTOR scan. Page numbers
+are journal pages; equation numbers $(R\,x.y)$ are Razar's. We quote only short excerpts.
+
+\paragraph{What ``Lemma 4.1'' refers to.} The repository owner reported a gap in Razar's ``Lemma 4.1'',
+said to be documented in the \texttt{google-deepmind/formal-conjectures} repository. Two facts:
+\begin{itemize}
+\item Razar's paper has \emph{no} item called Lemma~4.1. Section~III contains one unnumbered
+  Proposition (p.~115). Section~IV (pp.~117--123) contains Theorems~1--3 and the displayed formulas
+  \R{4.1}--\R{4.24}. The only lemma-like step of \S IV is the $2$-adic estimate \R{4.14}--\R{4.17}
+  (p.~119), which all three theorems use. Below, \textbf{``Lemma 4.1'' means this estimate}
+  (Section~\ref{sec:lemma}).
+\item We did not find the reported documentation. We cloned \texttt{formal-conjectures} (default branch,
+  commit \texttt{257e566}, 10~Dec~2026) and searched it: the string ``Razar'' does not occur. ``Lemma 4.1''
+  occurs once, in \file{FormalConjectures/GreensOpenProblems/76.lean}, citing an unrelated paper
+  on $\varepsilon$-nets. The GitHub search API returned no issue or pull request mentioning ``Razar''.
+  The congruent-number file \file{FormalConjectures/Wikipedia/CongruentNumber.lean} states Tunnell's
+  theorem and does not mention Razar. Status: \emph{not found}.
+\end{itemize}
+
+\paragraph{Summary of findings.} ``Verified'' means proved below or by exact (symbolic)
+computation. ``Numerical'' means checked to 40--50 digits by \file{scripts/check\_razar\_lemma41.py}.
+``Plausible'' means neither.
+\begin{enumerate}
+\item[(F1)] \emph{False claim in ``Lemma 4.1''} (verified for $p\equiv3\pmod8$, numerical for
+  $p\equiv5\pmod 8$). Read with $u$ independent of $\nu$, as Razar states it, the first congruence of
+  \R{4.16} is false. The same holds for the first congruence of \R{4.17}. The termwise argument only
+  proves the first congruence of \R{4.16} modulo $2^{1/2}$. Section~\ref{sec:lemma}.
+\item[(F2)] \emph{Its use} (numerical). Theorem~3(iii) ($p\equiv5\pmod8$) uses ``by \R{4.16}, $S_0$ is
+  even''. Numerically $v(S_0)=1/2$ for $p=5,13,29,37,53$, so $S_0$ is not even. The conclusion of
+  Theorem~3(iii) still follows, because only $v(S_0)>0$ is needed (Remark~\ref{rem:thm3}).
+\item[(F3)] \emph{The case used here is unaffected} (verified). Theorem~1(iii) ($p\equiv 3\pmod 8$,
+  $D=p^2$) uses only the second congruence of \R{4.16}, which is correct. In fact it needs only
+  $v(S_0+S_2)>0$, and a one-line termwise bound gives this.
+\item[(F4)] \emph{Misprint in \S III} (verified, exact). Substituting \R{3.6} into $y^2=x^3-x$ does not
+  give \R{3.5}. It gives $Y^2+(i-1)XY+Y=X^3+2iX^2-iX$. Changing the sign of one term of \R{3.6}
+  makes the two consistent. Every statement about $X$ is unaffected. Section~\ref{sec:III}.
+\item[(F5)] \emph{Slips in the proof of the Proposition} (verified). ``Distinct points'' should be
+  ``$Q_1\neq\pm Q_2$''. The point with $X=0$ is a $(2+i)$-division point (Razar writes $1+2i$).
+  Integrality of $X(Q)$ at odd-order points is used without proof. Section~\ref{sec:III}.
+\item[(F6)] \emph{Dependence on [BSD]} (plausible; not a gap in the logic). Formula \R{2.3} is obtained
+  ``following an argument similar to that in \S3 of [3]'' (p.~108), with details suppressed. The
+  rationality and integrality of $\sigma(D)$ \R{1.6} are quoted from [BSD~\S4]. Theorem~1(iii) does not need
+  [BSD~\S4]. It does need \R{2.3}, \R{2.16} and \R{2.18}, which our formalization proves by another route
+  (Section~\ref{sec:K}).
+\end{enumerate}
+We found no gap that invalidates the non-vanishing of $L(E_p,1)$ for $p\equiv3\pmod 8$ as Razar argues
+it. The defects are (F1)--(F2), in a case we do not use, and the repairable (F4)--(F6).
+
+%======================================================================
+\section{Notation}
+
+$E: y^2=x^3-x$; $\Lambda=\vp\Z[i]$ with $\vp=2.62205755\ldots$ (Razar's $\omega$), so that
+$\wp=\wp(\cdot;\Lambda)$ satisfies $\wp'^2=4\wp^3-4\wp$. The map $u\mapsto(\wp(u),\tfrac12\wp'(u))$ is an
+isomorphism $\C/\Lambda\cong E(\C)$, and multiplication by $\alpha\in\Z[i]$ on $\C/\Lambda$ is the
+endomorphism $[\alpha]$, with $[i](x,y)=(-x,iy)$ \R{3.2}, \R{3.7}.
+
+For an odd prime $p$, $x_\beta:=\wp(\beta\vp/p)$ for $\beta\in\Z[i]$, $p\nmid\beta$. Following
+\R{4.1}, $B^*$ is a set of representatives of the $\beta$ prime to $p$, and
+$B_\nu=\{\beta\in B^*:(\beta/p)_4=i^\nu\}$ ($\nu\in\Z/4$). Put
+\[
+S_\nu=\sum_{\beta\in B_\nu}\frac{1}{x_\beta-i},\qquad
+T_\nu=\sum_{\beta\in B_\nu}\frac{x_\beta+1}{x_\beta^2-2x_\beta-1}.
+\]
+For $p\equiv 3\pmod 4$, $p$ is inert, $B^*=(\Z[i]/p)^\times=\F_{p^2}^\times$, and $B_0\cup B_2=\Sq$, the
+set of nonzero squares. The formalization's sum is $A:=S_0+S_2=\sum_{\beta\in\Sq}1/(x_\beta-i)$
+(\lean{A}, \file{DivisionValues.lean}).
+
+$v$ denotes any valuation of a number field containing the relevant numbers that extends the
+$2$-adic valuation, normalized by $v(2)=1$. ``$a\equiv b\pmod{2^t}$'' means $v(a-b)\ge t$, and a
+\emph{unit} is an element with $v=0$. We use $s$ with $s^2=1-2i$, $r=1/s$, $\mu=-2i/s$,
+$\kappa=r^2+1=(2-2i)/(1-2i)$. Then
+\[
+v(s)=v(r)=0,\quad v(\mu)=1,\quad v(\kappa)=\tfrac32,\quad v(r-i)=\tfrac34,\quad \frac{4i}{\kappa}=1+3i,\quad v(1+3i)=\tfrac12 .
+\]
+Here $v(r-i)=v(1-is)=3/4$ because $(1-is)(1+is)=2-2i$ and $(1+is)-(1-is)=2is$ has $v=1$.
+
+%======================================================================
+\section{\texorpdfstring{Razar's argument in outline (\S\S II--IV)}{Razar's argument in outline (sections II-IV)}}
+
+\paragraph{\S II: $L_D(1)$ as a sum of division values.} For a Hecke character $\chi$ of $\Z[i]$ with
+$\chi(i)=i$, \R{2.3} expresses $L(1,\chi)$ through the Weierstrass $\zeta$-function. The addition
+formula \R{2.4} and a splitting $\chi=\chi_1\chi_2$ by the Chinese remainder theorem give \R{2.12}--\R{2.13}.
+For $D\equiv1\pmod 4$ (Case~1, p.~112), with $\wp(\vp/(2+2i))=i$, this gives
+\begin{equation}\tag{R 2.16}
+L_D(1)=\frac{i\omega}{2\Delta}\Bigl(\frac{1+i}{D}\Bigr)_4\sum_{\beta\in B^*}\Bigl(\frac{\beta}{D}\Bigr)_4
+\frac{1}{\wp(\beta\omega/\Delta)-i},
+\end{equation}
+\begin{equation}\tag{R 2.18}
+\sum_{\beta\in B}\frac{1}{\wp(\beta\omega/\Delta)-i}=\frac{-i}{2}\Delta(1-\bar\Delta)
+\end{equation}
+($\Delta\equiv1\pmod{2+2i}$ the product of the primes dividing $D$). The second formula uses $L_1(1)=\omega/4$.
+
+\paragraph{\S III: $2$-adic behaviour of division values.} Razar introduces a model of $E$ with good
+reduction at $1+i$ \R{3.5}--\R{3.6}, proves a Proposition on $v(X(Q))$ (p.~115), and derives
+congruences \R{3.9}--\R{3.15} for $x-i$, $x$, $x^2-1$, $x^2+1$, $3x^2-1$, $x^2-2x-1$, $x^4-6x^2+1$ at
+points $Q$ of odd order, ``with $u_i$ \ldots\ constants independent of which point $Q$ of odd order
+is used'' (p.~117). Section~\ref{sec:III} reviews this.
+
+\paragraph{\S IV: the power of 2 dividing $L_D(1)/\omega$.} For $D=\pm p^k$, \R{2.16} becomes
+\R{4.3}: $L_D(1)=\frac{i\omega}{2\Delta}\bigl(\frac{1+i}{D}\bigr)_4\sum_\nu i^{\nu k}S_\nu$ for
+$D\equiv1\pmod 4$, with $\Delta=(-1)^{(p-1)/2}p$. For $p\equiv 3\pmod 4$, \R{2.18} becomes
+\begin{equation}\tag{R 4.5}
+S_0+S_1+S_2+S_3=\tfrac{ip}{2}(1+p).
+\end{equation}
+The $2$-adic estimate of $S_\nu$ and $T_\nu$ (``Lemma 4.1'', below) then feeds Theorems~1--3.
+\textbf{Theorem 1} (p.~119): for $p\equiv3\pmod 8$, (i) $L_{-p^2}(1)=0$; (ii) for $D=-p,-p^3$,
+$L_D(1)/\omega$ is $0$ or $\sqrt2\,u$; \textbf{(iii) for $D=p^2$, $L_D(1)/\omega$ is a $2$-adic unit};
+(iv) for $D=p,p^3$, $L_D(1)/\omega$ is a $2$-adic unit. Theorems~2 and~3 treat $p\equiv7$ and
+$p\equiv5\pmod8$.
+
+\paragraph{Proof of Theorem~1(iii) (pp.~120--121).} Take $k=2$ in \R{4.3} and use
+$\bigl(\frac{1-i}{p^2}\bigr)_4=(i/p)_4=-1$. Adding the result to \R{4.5} and halving gives
+\begin{equation}\tag{R 4.19}
+S_0+S_2=\tfrac{ip}{4}(p+1)-ip\,\frac{L_D(1)}{\omega}.
+\end{equation}
+``Now by (4.16), $v(S_0+S_2)=1/2$. But since $p\equiv3\pmod 8$, $\frac{ip}{4}(p+1)$ is odd. It follows
+that $L_D(1)/\omega$ is also odd'' (p.~121). Since $E_p$ is the curve $\Gamma_{p^2}$, this is
+$L(E_p,1)\neq0$. In our notation \R{4.19} is identity (K) of Section~\ref{sec:K}, with
+$S_p:=\sqrt p\,L(E_p,1)/\vp$ and $\varepsilon_p=(-1)^{(p+1)/4}$:
+\[
+\text{(K)}\qquad A=i\Bigl(\frac{p(p+1)}4+\varepsilon_p\sqrt p\,S_p\Bigr).
+\]
+
+%======================================================================
+\section{Section III of Razar: model, Proposition, congruences}\label{sec:III}
+
+\paragraph{The model.} Razar writes (p.~114--115)
+\begin{equation}\tag{R 3.5}
+Y^2+Y=X^3+iX^2+(1+i)XY,
+\end{equation}
+\begin{equation}\tag{R 3.6}
+x=\frac{1-2iX}{(1-2i)^{1/2}},\qquad y=\frac{1+i}{(1-2i)^{3/4}}\bigl(1-(1-i)X+2Y\bigr).
+\end{equation}
+
+\begin{framedremark}{Defect (F4), verified by exact computation}
+Substituting \R{3.6} into $y^2=x^3-x$ and reducing with $t^4=1-2i$ gives
+$8i\,(Y^2+(i-1)XY+Y-X^3-2iX^2+iX)$, i.e.\ the curve
+\[E':\ Y^2+(i-1)XY+Y=X^3+2iX^2-iX,\]
+not \R{3.5}. Both \R{3.5} and $E'$ have $c_4=-12+24i$, $\Delta=11-2i$ (norm $125$, a unit at $1+i$),
+and $j=1728$. \R{3.5} is $E'$ after $Y\mapsto Y-iX$. Equivalently, \R{3.6} with $1-(1+i)X+2Y$ in place
+of $1-(1-i)X+2Y$ gives exactly \R{3.5}. The $X$-coordinate is the same in both versions, and
+\R{3.7a--c}, the Proposition and \R{3.9}--\R{3.15} concern $X$ and $x$ only, so nothing downstream is
+affected. (Our earlier note \file{docs/twist-central-value.md} \S5.1 quoted \R{3.5} correctly. The
+inconsistency is in the paper.)
+\end{framedremark}
+
+We also checked \R{3.7b} $X(iQ)=-X(Q)-i$ and \R{3.7c}
+$X((1+i)Q)=-(X^2+(1+i)X)/(1-2iX)$ symbolically, from $x(iQ)=-x(Q)$ and
+$x((1+i)Q)=(x^2-1)/(2ix)$: both are correct.
+
+\paragraph{The Proposition (p.~115).} \emph{(i) If $Q$ has odd order, then $X(Q)=0$ or $v(X(Q))=0$.
+(ii) If $Q$ has order $(1+i)^k$, then $v(X(Q))=-2^{1-k}$.}
+
+\emph{Razar's proof of (i)}, in summary: the reduced curve is non-singular, so if $Q_1, Q_2$ are distinct
+points of odd order then $X^*(Q_1)\ne X^*(Q_2)$ and $v(X(Q_1)-X(Q_2))=0$. By \R{3.7c}, $X(Q)=0$ implies
+$X((1+i)Q)=X(Q)$, ``Since $Q\neq0$, this implies that $Q$ is a $(1+2i)$-division point''. Take $Q_2$ to be
+this point.
+
+\begin{framedremark}{Defect (F5), verified}
+(a) $X(-Q)=X(Q)$, so ``distinct'' must be ``$Q_1\ne\pm Q_2$''.
+(b) $X((1+i)Q)=X(Q)$ gives $(1+i)Q=\pm Q$, i.e.\ $iQ=0$ or $(2+i)Q=0$. So $Q$ is a $(2+i)$-division
+point. $1+2i=i(2-i)$ generates a different prime. Numerically $\wp(\beta\vp/(2+i))=\pm(1-2i)^{-1/2}$
+to $10^{-50}$, while the $(1+2i)$-division values are $\pm\overline{(1-2i)^{-1/2}}$.
+(c) The argument tacitly assumes that $X(Q)$ is $v$-integral for $Q$ of odd order, so that $X^*(Q)$ is
+defined. This is the standard fact that reduction is injective on prime-to-$2$ torsion on a model with
+good reduction (Silverman VII.3.1), but it is not proved. None of this affects the conclusion
+$v(X(Q))\ge0$, which is all that is used later.
+\end{framedremark}
+
+\paragraph{Congruences.} From (i), (ii) and the fact that $x=i$ is the $x$-coordinate of a point of
+order $(1+i)^3$, Razar derives $v(x-i)=3/4$ and
+\begin{gather*}
+x-i\equiv2^{3/4}u\ (\mathrm{mod}\ 2)\ \text{\R{3.9}},\qquad
+x^2+1\equiv2^{3/2}u_3\ (\mathrm{mod}\ 4)\ \text{\R{3.12}},\\
+x^2-2x-1\equiv2^{7/4}u_5\ (\mathrm{mod}\ 4)\ \text{\R{3.14}},\ \ldots
+\end{gather*}
+with units $u_j$ independent of $Q$. In our notation these follow from $x=r+\delta$, $v(\delta)\ge1$:
+$x-i=(r-i)+\delta$, $x^2+1=\kappa+\delta(2r+\delta)$, and so on. We have rederived all of \R{3.9}--\R{3.15} this way, with explicit constants (using
+$v(1\pm s)=\frac12$ and $v(s\pm i)=\frac34$). They are correct, and they are
+\emph{termwise} statements: each holds for every odd-order point with the same constant.
+
+%======================================================================
+\section{\texorpdfstring{``Lemma 4.1'' (Razar (R\,4.14)--(R\,4.17)) and its gap}{"Lemma 4.1" (Razar 4.14-4.17) and its gap}}\label{sec:lemma}
+
+\subsection{Statement}
+Case~2 of \S IV is $(i/p)_4=-1$, i.e.\ $p\equiv\pm3\pmod 8$. Then $\beta\in B_\nu\Rightarrow i\beta\in
+B_{\nu+2}$, so $S_\nu(iQ)=S_{\nu+2}(Q)$. Let $B_\nu''\subset B_\nu$ contain one element of each pair
+$\{\beta,-\beta\}$, and let $N''=|B_\nu''|$: $N''=(p^2-1)/8$ (odd) if $p\equiv3\pmod 8$, and $N''=(p-1)^2/8$
+(even) if $p\equiv5\pmod8$.
+
+\begin{framedremark}{``Lemma 4.1'' (Razar, p.~119, our label)}
+For $p\equiv\pm3\pmod 8$,
+\begin{align*}
+&\text{(R 4.14a)}\ S_\nu=2\sum_{B_\nu''}\frac{1}{x-i},\qquad
+\text{(R 4.14b)}\ S_\nu+S_{\nu+2}=4i\sum_{B_\nu''}\frac1{x^2+1},\\
+&\text{(R 4.14c)}\ S_\nu-S_{\nu+2}=4\sum_{B_\nu''}\frac{x}{x^2+1};\\
+&\text{(R 4.16)}\quad S_\nu\equiv N''u\cdot2^{1/4}\pmod 2\quad\text{and}\quad S_\nu\pm S_{\nu+2}\equiv N''u\sqrt2\pmod 2;\\
+&\text{(R 4.17)}\quad T_\nu\equiv N''u\cdot2^{-1/4}\pmod 1\quad\text{and}\quad T_\nu\pm T_{\nu+2}\equiv N''u\pmod{2^{1/2}},
+\end{align*}
+``where $u$ is in each case an odd algebraic number independent of $\nu$ and $Q$'' (p.~119), $x=x(\beta Q)$.
+\end{framedremark}
+
+\subsection{Razar's proof}
+The identities \R{4.14} come from pairing $\beta$ with $-\beta$ ($x$ is even) and $\beta\in B_\nu$ with
+$i\beta\in B_{\nu+2}$ ($x(i\beta Q)=-x(\beta Q)$). For example, $1/(x-i)+1/(-x-i)=2i/(x^2+1)$. The
+congruences are then justified by one sentence: ``Using formulas (3.9)--(3.15) one concludes that''
+(p.~119). That is, each of the $N''$ terms is replaced by the constant of the matching congruence of \S III.
+
+\subsection{Where the proof fails}
+
+The termwise argument gives the following precisions. For the first congruence: write
+$\frac{2}{x-i}=\frac{2}{(r-i)+\delta}=\frac{2}{r-i}\bigl(1+\frac{\delta}{r-i}\bigr)^{-1}$ with
+$v\bigl(\frac{\delta}{r-i}\bigr)\ge\frac14$. So
+\[
+\frac{2}{x-i}\equiv\frac{2}{r-i}\pmod{2^{1/2}},
+\]
+because $v(2/(r-i))=1/4$ and the relative error is only $2^{1/4}$. The error term is
+$-\frac{2\delta}{(r-i)^2}+\cdots$, of valuation $\ge 1+1-\frac32=\frac12$, and it depends on $\beta$
+through $\delta_\beta=\mu X_\beta$. A congruence modulo $2$ would need control of
+$\sum_\beta X_\beta$ modulo $2^{1/2}$, which \S III does not provide. Hence:
+
+\begin{lemma}[corrected ``Lemma 4.1'']\label{lem:corrected}
+Let $p$ be a prime, $p\equiv\pm3\pmod8$, and $x_\beta=r+\delta_\beta$ with $v(\delta_\beta)\ge1$ for all
+$\beta\in B^*$ (proved in Lemma~\ref{lem:integral} below). Then, for every $\nu$,
+\begin{enumerate}
+\item[(a)] $S_\nu\equiv N''\cdot\dfrac{2}{r-i}\pmod{2^{1/2}}$, where $v\bigl(\frac{2}{r-i}\bigr)=\frac14$;
+\item[(b)] $S_\nu+S_{\nu+2}\equiv N''(1+3i)\pmod 2$, where $v(1+3i)=\frac12$;
+\item[(c)] $S_\nu-S_{\nu+2}\equiv N''\cdot\dfrac{4r}{\kappa}\pmod 2$, where $v\bigl(\frac{4r}{\kappa}\bigr)=\frac12$.
+\end{enumerate}
+In particular, if $p\equiv3\pmod 8$ ($N''$ odd), then $v(S_\nu)=\frac14$ and $v(S_\nu+S_{\nu+2})=v(S_\nu-S_{\nu+2})=\frac12$.
+\end{lemma}
+
+\begin{proof}
+(a) was shown above. (b) By \R{4.14b}, $S_\nu+S_{\nu+2}=\sum_{B''_\nu}4i/(x^2+1)$, and
+$x^2+1=\kappa(1+\varepsilon_\beta)$ with $\varepsilon_\beta=\delta(2r+\delta)/\kappa$,
+$v(\varepsilon_\beta)\ge1+1-\frac32=\frac12$. So $4i/(x^2+1)=(1+3i)(1+\varepsilon_\beta)^{-1}\equiv(1+3i)
+\pmod{2^{1/2+1/2}}$. (c) By \R{4.14c},
+$\frac{4x}{x^2+1}=\frac{4r}{\kappa}\bigl(1+\frac{\delta}{r}\bigr)(1+\varepsilon_\beta)^{-1}$, and the
+factor after $\frac{4r}{\kappa}$ is $\equiv1\pmod{2^{1/2}}$. The valuations follow from $v(\kappa)=\frac32$,
+$v(r)=0$, $v(r-i)=\frac34$.
+\end{proof}
+
+\begin{framedremark}{The gap (F1), verified}
+\textbf{The first congruences of \R{4.16} and \R{4.17} are false as stated.} Let $p\equiv3\pmod 8$. If
+$S_\nu\equiv N''u\,2^{1/4}\pmod 2$ held for $\nu$ and $\nu+2$ with the same $u$, then
+$S_\nu\equiv S_{\nu+2}\pmod 2$. But $v(S_\nu-S_{\nu+2})=\frac12$ by Lemma~\ref{lem:corrected}(c).
+Razar's own second congruence gives the same contradiction: $S_\nu-S_{\nu+2}\equiv N''u\sqrt2\pmod2$ with
+$N''$ odd. Likewise the second half of \R{4.17}, $T_\nu-T_{\nu+2}\equiv N''u\pmod{2^{1/2}}$, gives
+$v(T_\nu-T_{\nu+2})=0$, contradicting $T_\nu\equiv T_{\nu+2}\pmod 1$. Razar's proof of Theorem~1(iv)
+computes $T_0-T_2\equiv1\pmod{2^{3/4}}$ (p.~121), which again has $v=0$.
+If $u$ may depend on $\nu$, the first congruences say nothing beyond $v(S_\nu)=\frac14$ and
+$v(T_\nu)=-\frac14$, because every element of valuation $\frac14$ is $2^{1/4}$ times a unit. The precise
+error is therefore: \emph{the termwise argument proves the first congruence of \R{4.16} modulo $2^{1/2}$
+only, and modulo $2$ it is false.} The cause is that the terms of $S_{\nu+2}$ are evaluated near $-r$, not
+$r$, and $\frac{2}{r-i}-\frac{-2}{r+i}=\frac{4r}{\kappa}$ has valuation $\frac12$.
+For $p\equiv5\pmod8$ the first congruence, with $N''$ even, would give $S_\nu\equiv0\pmod 2$. Numerically,
+$v(S_\nu)=\frac12$ (Section~\ref{sec:num}).
+\end{framedremark}
+
+\subsection{Consequences in Razar's paper}
+\begin{itemize}
+\item \textbf{Theorem 1(iii)} (our case, $D=p^2$) uses ``by \R{4.16}, $v(S_0+S_2)=1/2$''. This is the
+  \emph{second} congruence, which is correct (Lemma~\ref{lem:corrected}(b)). Moreover, the proof only needs
+  $v(S_0+S_2)>0$. Then, in \R{4.19}, $ip\,L_D(1)/\omega=\frac{ip}4(p+1)-(S_0+S_2)$ is a unit minus a
+  non-unit, hence a unit. And $v(S_0+S_2)\ge\frac12$ already follows from the termwise bound
+  $v\bigl(4i/(x^2+1)\bigr)=2-\frac32=\frac12$, without summing any congruences. The formalization uses
+  exactly this weak form (Section~\ref{sec:ours}).
+\item \textbf{Theorem 1(ii)} uses $S_0-S_2=\sqrt2u$, again the second congruence. It is correct.
+  \textbf{Theorem 1(iv)} uses $v(2T_\nu)=\frac34$, which is only the valuation. It is correct.
+\item \textbf{Theorem 3(iii)} ($p\equiv5\pmod 8$, $D=p$ or $p^3\equiv13\pmod{16}$) says, after \R{4.24},
+  ``Since, by (4.16) $S_0$ is even, it suffices to show that $\frac i8(p^2-3p+2\operatorname{Re}\pi)$ is odd''
+  (p.~123). This uses the false first congruence. See the next remark.
+\end{itemize}
+
+\begin{remark}[repair of Theorem~3(iii)]\label{rem:thm3}
+In \R{4.24}, $S_0=\frac{ip}{2}\bigl(\frac{1-i}{D}\bigr)_4\frac{L_D(1)}{\omega}+\frac i8(p^2-3p+2\operatorname{Re}\pi)$,
+and Razar shows the second term is odd. Lemma~\ref{lem:corrected}(a), with $N''$ even, gives
+$v(S_0)\ge\frac12>0$. This suffices: $\frac{ip}2(\cdot)_4L_D(1)/\omega$ is then a unit, so
+$L_D(1)/\omega=2u$, as Razar claims. (Lemma~\ref{lem:integral} below, which gives the hypothesis of
+Lemma~\ref{lem:corrected}, holds for every odd $p$.) So the theorem survives and only the justification is wrong. Numerically
+$v(S_0)=\frac12$ exactly, so ``$S_0$ is even'' is false.
+\end{remark}
+
+%======================================================================
+\section{Numerical evidence}\label{sec:num}
+
+The script \file{scripts/check\_razar\_lemma41.py} (about 10~s) computes $\wp$ for the square lattice
+through theta functions, as \file{scripts/check\_A\_2adic.py} does, at 50 digits. For each $p$ it computes
+$S_\nu$ and $T_\nu$ directly from the division values, with $(\beta/p)_4$ computed in $\Z[i]/p$, and
+checks \R{4.5} (resp.\ \R{4.7}) to $10^{-30}$. The values $S_\nu$, $S_\nu\pm S_{\nu+2}$ and $2T_\nu$ are
+algebraic integers whose four values (over $\nu$) are permuted by $\mathrm{Gal}(\bar\Q/\Q(i))$. The script
+forms $\prod_\nu(X-S_\nu)$ etc., rounds the coefficients to $\Z[i]$ (residuals $<10^{-36}$), and reads the
+valuations of all four roots from the Newton polygon at $1+i$. These valuations are numerical: they rest on
+the rounding.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+$p$ & $N''$ & $v(S_\nu)$ & $v(S_\nu+S_{\nu+2})$ & $v(S_\nu-S_{\nu+2})$ & $v(T_\nu)$ & $v(T_\nu\pm T_{\nu+2})$\\
+\hline
+3 & 1 & 1/4 & 1/2 & 1/2 & $-1/4$ & 0\\
+11 & 15 & 1/4 & 1/2 & 1/2 & $-1/4$ & 0\\
+19 & 45 & 1/4 & 1/2 & 1/2 & $-1/4$ & 0\\
+43 & 231 & 1/4 & 1/2 & 1/2 & $-1/4$ & 0\\
+59 & 435 & 1/4 & 1/2 & 1/2 & $-1/4$ & 0\\
+\hline
+5 & 2 & 1/2 & 1 & 1 & & \\
+13 & 18 & 1/2 & 1 & 1 & & \\
+29 & 98 & 1/2 & 1 & 1 & & \\
+37 & 162 & 1/2 & 1 & 1 & & \\
+53 & 338 & 1/2 & 1 & 1 & & \\
+\hline
+\end{tabular}
+\end{center}
+Reading of the table, all valuations for all four $\nu$:
+\begin{itemize}
+\item For $p\equiv3\pmod8$, $v(S_\nu-S_{\nu+2})=\frac12<1$, so $S_\nu\not\equiv S_{\nu+2}\pmod2$. The first
+  congruence of \R{4.16} with $u$ independent of $\nu$ fails. The same holds for $T$ and \R{4.17}. The
+  second congruences hold: $v(S_\nu\pm S_{\nu+2})=\frac12$ with $N''$ odd, and $v(T_\nu\pm T_{\nu+2})=0$.
+\item For $p\equiv5\pmod8$, $v(S_\nu)=\frac12<1$, so $S_0$ is not even, contrary to p.~123. But $v(S_0)>0$.
+\end{itemize}
+The script also checks (F4) by exact computation in \texttt{sympy}: \R{3.6} gives $E'$, a one-sign change
+gives \R{3.5}, \R{3.5} has $j=1728$ and $\Delta=11-2i$, and \R{3.7b}--\R{3.7c} are correct. It checks
+(F5)(b) numerically.
+Earlier repository scripts check the quantities the formalization uses: \file{check\_A\_2adic.py} ((K) and
+$v(A)=\frac12$ for the 12 primes $p\equiv3\pmod8$, $p<200$), \file{check\_A\_2adic\_proof.py} (every
+intermediate valuation of Section~\ref{sec:2adic}, by exact Newton polygons, for $p\le43$) and
+\file{check\_A\_eq\_plan.py} (the lemmas K1--K15 behind (K)).
+
+%======================================================================
+\section{The argument of the formalization}\label{sec:ours}
+
+The Lean development proves: for every prime $p\equiv3\pmod8$, $L(E_p,s)$ continues to an entire
+function, $L(E_p,1)\neq0$, and $E_p(\Q)$ is finite (\lean{weakBSDRankZero},
+\lean{infinite\_setOf\_weakBSDRankZero}, \file{InfiniteFamily.lean}). Finiteness is proved by
+$2$-isogeny descent (\lean{finite\_point}; \lean{S\_eq\_empty} in \file{Descent.lean}), independently of
+$L$. Non-vanishing follows Razar's Theorem~1(iii) in outline. It replaces \S II by another proof of (K),
+and \S\S III--IV by a self-contained $2$-adic argument that never uses ``Lemma 4.1''.
+
+\subsection{\texorpdfstring{The reduction (\S5bis of \file{docs/twist-central-value.md})}{The reduction}}\label{sec:red}
+
+\begin{proposition}
+Let $p\equiv3\pmod8$. Suppose (K) holds and some odd multiple of $A^2/2$ is an algebraic integer.
+Then $L(E_p,1)\neq0$.
+\end{proposition}
+\begin{proof}
+If $L(E_p,1)=0$, then $S_p=0$ and (K) gives $A=im$ with $m=p(p+1)/4=p\cdot\frac{p+1}4$, which is odd because
+$p\equiv3\pmod8$. Then $d\,A^2/2=-dm^2/2\in\Q\setminus\Z$ for every odd $d$, and it is an algebraic integer
+for one of them. A rational algebraic integer is an integer, so this is a contradiction.
+\end{proof}
+Lean: \lean{centralValue\_ne\_zero} (\file{TwistCentralValue.lean}), then \lean{L\_one\_ne\_zero}
+(\file{InfiniteFamily.lean}). The predicate ``$\exists d$ odd, $dz$ is an algebraic integer'' is
+\lean{TwoIntegral} (\file{TwoIntegral.lean}). It encodes ``$z$ is algebraic and $v(z)\ge0$ at every prime
+above~$2$'' without valuations. Rationality and integrality of $S_p$ at odd primes ([BSD~\S4]; Razar \R{1.6}),
+the Galois action, and the case $p\equiv7\pmod 8$ are not needed. The required input is
+$v(A)\ge\frac12$, which is weaker than Razar's $v(S_0+S_2)=\frac12$.
+
+\subsection{\texorpdfstring{Identity (K) (Razar (R\,4.3)+(R\,4.5)+(R\,4.19); \S3 and \S3bis of the note)}{Identity (K)}}\label{sec:K}
+
+Razar derives (K) from \R{2.3} (Kronecker's limit formula, after [BSD~\S3]), the addition formula of
+$\zeta$, and quartic-character bookkeeping. None of these (Weierstrass $\zeta$, Legendre's relation,
+Kronecker's limit formula) is in Mathlib. The formalization proves (K) with real parts of a cotangent
+series instead.
+
+\begin{enumerate}
+\item $Z(u)=\sum_{n\in\Z}\pi\cot\pi(u+ni)$ (symmetric sum) is $1$-periodic, $Z(u+i)=Z(u)-2\pi i$, so
+  $R:=\operatorname{Re}Z$ is $\Z[i]$-periodic. For $y\notin\Z$,
+  $R(x,y)=\sum_{m\in\Z}\sum_{n\ge1}2\pi\sin(2\pi nx)e^{-2\pi n|y+m|}$. Lean: \lean{cotZ\_add\_one},
+  \lean{cotZ\_add\_I}, \lean{hasSum\_R} (\file{CotSeries.lean}).
+\item $\wp'(\vp/(2+2i))=2(1-i)$ (mean value argument). Lean:
+  \lean{derivWeierstrassP\_varpi\_div\_two\_add\_two\_I} (\file{DivisionValueSum.lean}). This fixes the sign in
+  Razar's \R{2.15} (``the plus sign is correct'', p.~112).
+\item By an elliptic Liouville theorem, $1/(\wp(z)-i)=c_1\bigl(Z(z/\vp-u_1)-Z(z/\vp+u_1)\bigr)+C$ with
+  $c_1=(1+i)/(4\vp)$, $u_1=1/(2+2i)$. Lean: \lean{exists\_eq\_const\_of\_periodic}
+  (\file{EllipticLiouville.lean}), \lean{exists\_inv\_weierstrassP\_sub\_I\_eq},
+  \lean{R\_quarter}, \lean{conj\_A} ($A\in i\mathbb R$) (\file{DivisionValueSum.lean}).
+\item Distribution relation $\sum_{a,b<p}R(x+\frac ap,y+\frac bp)=pR(px,py)$. It gives the trivial-character
+  part $ip(p+1)/4$, which is Razar's \R{4.5}/\R{2.18}. Lean: \lean{sum\_R\_distribution}
+  (\file{CotSeries.lean}), \lean{sum\_R\_ne\_zero} (\file{DivisionValueSum.lean}).
+\item $L(E_p,1)=4\pi p\int_0^\infty\theta_p$, and the odd-kernel functional equation with
+  $\int_0^\infty t^{-3/2}e^{-B/t-At}dt=\sqrt{\pi/B}\,e^{-2\sqrt{AB}}$ turns the integral into the expansion of $R$
+  at the points $\gamma/(4p)$: Kronecker's limit formula for the real part, without a limit. Lean:
+  \lean{L\_one\_eq\_integral\_theta}, \lean{integral\_rpow\_neg\_three\_halves\_exp},
+  \lean{integral\_oddKernel\_mul\_evenKernel}, \lean{L\_one\_eq\_sum\_R}, \lean{sum\_weight\_R\_eq},
+  \lean{sum\_psi}, \lean{card\_squares} (\file{TwistValue.lean}).
+\item Assembly: \lean{A\_eq\_assembly}, \lean{A\_eq} (\file{TwistCentralValue.lean}). The continuation of
+  $L(E_p,s)$ is \lean{exists\_continuation}, and the identification with Mathlib's $L$-series of $E_p$ is in
+  \file{LSeriesBridge.lean} and \lean{isLFunction\_iff}. For $D=p^2$, $(p^2/\alpha)_4$ is a Jacobi symbol,
+  so no quartic reciprocity is needed.
+\end{enumerate}
+
+\subsection{\texorpdfstring{The 2-adic estimate (\S5ter of the note), replacing \S\S III--IV of Razar}{The 2-adic estimate}}\label{sec:2adic}
+
+Let $f_n$ be the division polynomials of a Weierstrass equation, normalized as Mathlib's
+\lean{pre$\Psi$'}, i.e.\ $f_n=\psi_n$ for odd $n$. For $E$, $b=(b_2,b_4,b_6,b_8)=(0,-2,0,-1)$.
+
+\begin{lemma}[division values are roots]\label{lem:root}
+For $\beta\in\Sq$, $f_p(x_\beta)=0$.
+\end{lemma}
+In Lean this is proved from the identity
+$(\wp(u+v)-T)(\wp(u-v)-T)(\wp u-\wp v)^2=Q(\wp u,\wp v,T)$, shown by Liouville's theorem. Then
+$W_{N+1}W_{N-1}=W_N^2(\wp z-\wp(Nz))$ for $W=\mathrm{normEDS}(\wp',f_3(\wp),f_4(\wp))$, and at
+$z_0=\beta\vp/p$ one has $\wp((p-1)z_0)=\wp(z_0)$, so $W_p=0$. Lean: \lean{weierstrassP\_Q}
+(\file{WeierstrassQ.lean}), \lean{multiplication\_formula}, \lean{isRoot\_pre$\Psi$'\_x\_aux}
+(\file{DivisionRoot.lean}), \lean{isRoot\_pre$\Psi$'\_x} (\file{TwistCentralValue.lean}).
+
+\begin{lemma}[Lemma T: change of variable]\label{lem:T}
+Put $x=\mu X+r$ and $b'=(6i,-1-i,1,i)\in\Z[i]^4$, the $b$-invariants of $E'$ (Section~\ref{sec:III}).
+Then for all $n\ge1$, $f_n(b)(\mu X+r)=\mu^{w_n/2}f_n(b')(X)$, with $w_n=n^2-1$ ($n$ odd) and $n^2-4$
+($n$ even).
+\end{lemma}
+\begin{proof}
+For $n\le4$ (and for $\psi_2^2$, of weight $6$) this is a polynomial identity. The recursions
+$f_{2m+1}=\psi_2^{4[m\text{ even}]}f_{m+2}f_m^3-\psi_2^{4[m\text{ odd}]}f_{m-1}f_{m+1}^3$ and
+$f_{2m}=f_m(f_{m+2}f_{m-1}^2-f_{m-2}f_{m+1}^2)$ are homogeneous of weight $w_n$. Strong induction.
+\end{proof}
+Lean: \lean{pre$\Psi$'\_comp}, with \lean{comp\_$\Psi_2$Sq}, \lean{comp\_$\Psi_3$}, \lean{comp\_pre$\Psi_4$}
+(\file{DivisionPolyChange.lean}).
+
+\begin{lemma}[integrality]\label{lem:integral}
+For $p$ odd and every root $z$ of $f_p(b)$: $v(z-r)\ge1$. In particular $x_\beta=r+\delta_\beta$ with
+$v(\delta_\beta)\ge1$.
+\end{lemma}
+\begin{proof}
+$X=(z-r)/\mu$ is a root of $f_p(b')\in\Z[i][X]$, whose leading coefficient is $p$, a unit at~$2$
+(Mathlib's \lean{leadingCoeff\_pre$\Psi$'}). If $v(X)<0$, the leading term would strictly dominate all others. So
+$v(X)\ge0$ and $v(z-r)=v(\mu)+v(X)\ge1$.
+\end{proof}
+Lean: \lean{twoIntegral\_sub\_div\_two\_of\_isRoot} (\file{DivisionPolyChange.lean}),
+\lean{twoIntegral\_x\_sub\_div\_two} (\file{TwistCentralValue.lean}), in the form
+``$(x_\beta-s^{-1})/2$ is \lean{TwoIntegral}'', with \lean{twoIntegral\_inv\_of\_sq\_eq}
+(\file{TwoIntegral.lean}). This lemma replaces Razar's model and Proposition (Section~\ref{sec:III}). It uses
+the substitution \R{3.6} only through $x=\mu X+r$ and needs no good-reduction or formal-group argument.
+
+\begin{proposition}[the estimate]\label{prop:A}
+For $p\equiv3\pmod 4$: $A=(1+3i)\sum_{j=1}^{N}(1+\varepsilon_j)^{-1}$ with $N=(p^2-1)/8$ and
+$v(\varepsilon_j)\ge\frac12$. Hence $v(A)\ge\frac12$, and an odd multiple of $A^2/2$ is an algebraic integer.
+If $p\equiv3\pmod8$, then $v(A)=\frac12$.
+\end{proposition}
+\begin{proof}
+$i$ is a square in $\F_{p^2}$, so $\mu_4$ acts freely on $\Sq$. Grouping $\{\beta,-\beta,i\beta,-i\beta\}$ and
+using $x_{-\beta}=x_\beta$, $x_{i\beta}=-x_\beta$, each orbit contributes $4i/(x_\beta^2+1)$. This is
+\R{4.14b} with $B''$ a set of orbit representatives. With $Y=(x_\beta-r)/2$ (2-integral by
+Lemma~\ref{lem:integral}),
+\[
+x_\beta^2+1=\kappa\bigl(1+(1+i)T_\beta\bigr),\qquad T_\beta=(1-2i)\,Y\,(Y+r),
+\]
+since $\kappa(1+i)(1-2i)=4$. So $\varepsilon_\beta=(1+i)T_\beta$ has $v\ge\frac12$ and $4i/\kappa=1+3i$. Since
+$(1+3i)^2/2=-4+3i$, we get $A^2/2=(-4+3i)W^2$ with $W=\sum_j(1+\varepsilon_j)^{-1}$ 2-integral. For
+$p\equiv3\pmod8$, $N$ is odd, $W\equiv N\not\equiv0$, and $v(A)=\frac12$. This last statement is not needed
+in Lean.
+\end{proof}
+Lean: \lean{x\_rot}, \lean{rot\_mem\_squares}, \lean{exists\_sum\_eq\_four\_mul} (\file{DivisionValues.lean}),
+\lean{TwoIntegral.inv\_one\_add\_one\_add\_I\_mul}, \lean{not\_twoIntegral\_inv\_one\_add\_I}
+(\file{TwoIntegral.lean}), \lean{exists\_odd\_mul\_isIntegral\_A\_sq\_div\_two} (\file{TwistCentralValue.lean}).
+
+\begin{remark}
+Proposition~\ref{prop:A} is Lemma~\ref{lem:corrected}(b) for $\nu=0$ with an explicit unit:
+$S_0+S_2\equiv N''(1+3i)\pmod 2$. The formalization therefore proves the correct half of ``Lemma 4.1'', in
+the weak form $v(S_0+S_2)\ge\frac12$, and never uses the false half. This is how it closes the gap: the
+proof avoids the defective statement entirely.
+\end{remark}
+
+\subsection{Correspondence table}
+
+\begin{center}
+\small
+\begin{tabular}{|>{\raggedright}p{4.4cm}|>{\raggedright}p{3.6cm}|>{\raggedright\arraybackslash}p{6.2cm}|}
+\hline
+Razar & Formalization (note) & Lean theorem (file)\\
+\hline
+\R{2.3}, \R{2.16}, \R{2.18}, \R{4.3}, \R{4.5}, \R{4.19} & (K), \S3, \S3bis (K1--K15) & \lean{A\_eq} (\file{TwistCentralValue}); Section~\ref{sec:K}\\
+\R{2.15}: sign of $\wp'(\vp/(2+2i))$ & K5 & \lean{derivWeierstrassP\_varpi\_div\_two\_add\_two\_I} (\file{DivisionValueSum})\\
+$\wp(\vp/2)=1$, $\wp(\vp/(2+2i))=i$ (p.~112) & \S1.2 & \lean{weierstrassP\_half}, \lean{weierstrassP\_div\_two\_add\_two\_I} (\file{SquareLattice})\\
+$x_\beta$ are $x$-coordinates of $p$-torsion & Lemma~\ref{lem:root} & \lean{isRoot\_pre$\Psi$'\_x}, \lean{weierstrassP\_Q}, \lean{multiplication\_formula}\\
+\R{3.5}--\R{3.6}, Proposition, \R{3.9}--\R{3.15} & Lemmas~\ref{lem:T}, \ref{lem:integral} (\S5ter steps 1--5) & \lean{pre$\Psi$'\_comp}, \lean{twoIntegral\_sub\_div\_two\_of\_isRoot}, \lean{twoIntegral\_x\_sub\_div\_two}\\
+\R{4.14b}, \R{4.16} second half & Prop.~\ref{prop:A} (\S5ter step 6) & \lean{exists\_sum\_eq\_four\_mul}, \lean{exists\_odd\_mul\_isIntegral\_A\_sq\_div\_two}\\
+\R{4.16} first half, \R{4.17} & not used & ---\\
+Theorem 1(iii) & \S5bis & \lean{centralValue\_ne\_zero}, \lean{L\_one\_ne\_zero}\\
+\R{1.6}, [BSD~\S4] (integrality) & not used (\S4 of the note is unformalized) & ---\\
+Finiteness of $E_p(\Q)$ (via (1.8): no first descents) & descent & \lean{finite\_point}, \lean{S\_eq\_empty} (\file{Descent})\\
+\hline
+\end{tabular}
+\end{center}
+
+%======================================================================
+\section{Prior work}
+
+This section summarizes \file{docs/prior-work-notes.md}. Verification levels are as recorded there.
+\begin{itemize}
+\item \textbf{Errata.} In zbMATH, MathSciNet metadata, general web searches and citing papers (Tunnell 1983,
+  Evink--Top--Top, Dalawat, Zhao), no erratum or reported gap for Razar 1974 or for [BSD~II] was found. The
+  citing papers treat Razar's results as established. The present note's (F1)--(F2) and (F4)--(F5) were
+  \emph{not found in the literature we searched}.
+\item \textbf{[BSD~II] \S4} \cite{BSD} (read): Theorem~1 gives the integrality of $D^{1/4}L_D(1)/\omega$. Its
+  Lemmas~4--5 are per-term $2$-adic estimates ($\wp^2+1=2^{3/2}\vartheta/\varphi^2(\Delta)$, \ldots). A uniform
+  congruence for sums is not stated there. Rationality uses class field theory.
+\item \textbf{Tunnell} \cite{Tunnell} (read): Prop.~5 gives $a(p)\equiv2\pmod4$ for $p\equiv3\pmod8$, and with
+  Waldspurger's formula $S_p=a(p)^2/4$, which is odd and nonzero. This is a different and much heavier proof
+  of the same non-vanishing.
+\item \textbf{Tian--Yuan--Zhang} \cite{TYZ}, \textbf{Burungale--Tian} \cite{BT} (read): parity of $L(n)$ for
+  $n\equiv1,2,3\pmod 8$, with $p\equiv3\pmod8$ as a special case. Heavy methods.
+\item \textbf{Zhao} \cite{Zhao} (abstract and secondary statement only): an elementary method (sums of
+  Eisenstein-series values, induction on prime factors) that recovers Razar's case.
+\item \textbf{Genocchi, Nagell}: $p\equiv3\pmod8$ is not congruent, by descent (finiteness only, no $L$-value).
+\item \textbf{Formalizations.} \texttt{google-deepmind/formal-conjectures} states Tunnell's theorem with
+  \texttt{sorry} (\file{Wikipedia/CongruentNumber.lean}) and defines weak/strong BSD (\file{Millennium/BSD.lean}).
+  We found no mention of Razar there (Section~1). \texttt{EulersMules/congruent-numbers} formalizes Genocchi's
+  theorem by descent. Mathlib has $\wp$ (A.~Yang) but no $\zeta$, no Eisenstein--Kronecker series, and no
+  $L(E,1)$. Isabelle's AFP \texttt{Elliptic\_Functions} has $\wp,\zeta,\sigma$ and Legendre's relation, but no
+  $L$-values. A formal proof of non-vanishing of $L(E,1)$ for a specific curve was not found in the literature
+  we searched. Our route to (K) (cotangent series plus theta functional equation) was not found in the
+  literature we searched. An explicit remark that rationality and integrality at odd primes can be skipped,
+  so that one $2$-adic inequality suffices, was not found in what we read either. It is implicit in Razar's
+  proof of Theorem~1(iii). The weight law of Lemma~T is standard in substance, but we did not locate a
+  citable statement.
+\end{itemize}
+
+%======================================================================
+\begin{thebibliography}{9}
+\bibitem{Razar} M.~J.~Razar, \emph{The non-vanishing of $L(1)$ for certain elliptic curves with no first
+  descents}, Amer.\ J.\ Math.\ 96 (1974), 104--126. DOI 10.2307/2373583.
+\bibitem{Razar2} M.~J.~Razar, \emph{A relation between the two-component of the Tate--\v Safarevi\v c group
+  and $L(1)$ for certain elliptic curves}, Amer.\ J.\ Math.\ 96 (1974), 127--144.
+\bibitem{BSD} B.~J.~Birch and H.~P.~F.~Swinnerton-Dyer, \emph{Notes on elliptic curves II}, J.\ reine angew.\
+  Math.\ 218 (1965), 79--108.
+\bibitem{BS} B.~J.~Birch and N.~M.~Stephens, \emph{The parity of the rank of the Mordell--Weil group},
+  Topology 5 (1966), 295--299.
+\bibitem{Tunnell} J.~B.~Tunnell, \emph{A classical Diophantine problem and modular forms of weight $3/2$},
+  Invent.\ Math.\ 72 (1983), 323--334.
+\bibitem{TYZ} Y.~Tian, X.~Yuan, S.-W.~Zhang, \emph{Genus periods, genus points and congruent number
+  problem}, arXiv:1411.4728.
+\bibitem{BT} A.~Burungale, Y.~Tian, \emph{The even parity Goldfeld conjecture: congruent number elliptic
+  curves}, arXiv:2104.06732.
+\bibitem{Zhao} C.~Zhao, \emph{A criterion for elliptic curves with lowest 2-power in $L(1)$}, Math.\ Proc.\
+  Cambridge Philos.\ Soc.\ 121 (1997), 385--400.
+\bibitem{Silverman} J.~H.~Silverman, \emph{The Arithmetic of Elliptic Curves}, 2nd ed., Springer, 2009.
+\end{thebibliography}
+
+\end{document}
